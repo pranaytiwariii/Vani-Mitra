@@ -42,15 +42,15 @@ initial manual testing and demonstrations.
 - [ ] Distinguish grammar errors from acceptable regional linguistic variations
 
 ### M3: Adaptive learning memory
-- [ ] Persistent learner profile
-- [ ] Session history
-- [ ] Track linguistic patterns
-- [ ] Detect recurring mistakes
-- [ ] Separate practice and spontaneous attempts
-- [ ] Implement learning state transitions
-- [ ] Implement mastery criteria
-- [ ] Reactivate mastered patterns on recurrence
-- [ ] Unit tests for memory transitions
+- [x] Persistent learner profile
+- [x] Session history
+- [x] Track linguistic patterns
+- [x] Detect recurring mistakes
+- [x] Separate practice and spontaneous attempts
+- [x] Implement learning state transitions
+- [x] Implement mastery criteria
+- [x] Reactivate mastered patterns on recurrence
+- [x] Unit tests for memory transitions
 
 ### M4: Personalised practice
 - [ ] Select recurring learning pattern
@@ -186,3 +186,23 @@ Record actual test results and remaining blockers.
   replayed a real WAV without a second synthesis request.
 - The updated app still needs an audible playback check on Windows and
   Omarchy. M3 remains unstarted.
+
+
+### 2026-11-28 — M3 adaptive learning memory
+
+- Added an opt-in anonymous profile, server-generated sessions, per-target
+  pattern tracking, progress display, and deletion. Grammar analysis remains
+  available with memory disabled.
+- Kept the M2 audio and TTS pathways. Naturalness suggestions display apart
+  from grammar mistakes. The provider receives at most five historical
+  pattern IDs and checks for correct use in the existing analysis request.
+- Added coverage for distinct, transcript-grounded evidence, the mastery
+  threshold, recurrence, practice isolation, opt-out, deletion, and replay
+  protection. Headless Chromium verified browser opt-in, progress display,
+  opt-out, and deletion with a fake microphone and simulated Gemini.
+- All 19 Python tests and four browser playback regression tests passed.
+  In a live Gemini smoke test with synthetic English speech, both past
+  tense and preposition patterns moved from Identified to Improving.
+  Compose configuration validated without credentials. Container startup
+  could not be checked because the Docker socket denied access.
+- M4 remains unstarted.

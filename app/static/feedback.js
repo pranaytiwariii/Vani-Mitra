@@ -6,6 +6,8 @@ const listenCorrection = document.getElementById("listen-correction");
 const listenFeedback = document.getElementById("listen-feedback");
 const mistakeSection = document.getElementById("mistake-section");
 const mistakeList = document.getElementById("mistakes");
+const suggestionSection = document.getElementById("suggestion-section");
+const suggestions = document.getElementById("suggestions");
 const playback = document.getElementById("playback");
 const languageTags = {Hindi: "hi-IN", English: "en-IN", Marathi: "mr-IN"};
 
@@ -19,6 +21,8 @@ function clearAnalysis() {
   listenFeedback.onclick = null;
   mistakeSection.hidden = true;
   mistakeList.replaceChildren();
+  suggestionSection.hidden = true;
+  suggestions.replaceChildren();
   playback.hidden = true;
 }
 
@@ -32,6 +36,20 @@ function renderAnalysis(data, settings) {
   listenFeedback.onclick = () => speakFeedback(data.feedback, feedback);
   playback.hidden = false;
   if (!data.transcript_reliable) return;
+
+  const optional = data.naturalness_suggestions || [];
+  suggestionSection.hidden = !optional.length;
+  for (const suggestion of optional) {
+    const item = document.createElement("li");
+    const expression = document.createElement("strong");
+    expression.lang = languageTags[target];
+    expression.textContent = `${suggestion.original_expression} → ${suggestion.suggested_expression}`;
+    const explanation = document.createElement("p");
+    explanation.lang = languageTags[feedback];
+    explanation.textContent = suggestion.explanation;
+    item.append(expression, explanation);
+    suggestions.append(item);
+  }
 
   correction.hidden = !data.corrected_sentence;
   corrected.textContent = data.corrected_sentence || "";

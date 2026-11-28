@@ -131,6 +131,34 @@ local English, zero voices and browser errors. Headless Chromium verified
 automatic WAV fallback and replay with one synthesis request. The updated
 app still needs an audible playback check on both desktop browsers.
 
+## M3 adaptive learning memory
+
+Learning memory is opt-in. The browser identifies the anonymous learner with
+a random HttpOnly, SameSite cookie. SQLite stores a hash of the token. An
+enabled client associates each upload with a server-generated session ID.
+SQLite transactions prevent duplicate sessions or replays of the same decoded
+audio for the same learner and target language. Disabling memory invalidates
+open sessions and leaves saved progress available for viewing or deletion.
+
+The existing Gemini analysis can include up to five recent, non-mastered
+pattern IDs for the selected target language. It returns prospective correct
+uses in the same call. The backend accepts only confident, grounded evidence
+with distinct, non-overlapping expressions. At least five distinct correct
+uses across three spontaneous sessions are required for mastery. A genuine
+recurrence clears the current evidence and returns the pattern to recurring.
+Optional naturalness suggestions and practice sessions are kept outside the
+spontaneous counters. No full transcript or raw audio is stored in SQLite.
+
+The test suite covers persistence, the five-use and three-session threshold,
+recurrence, evidence filtering, repeat uploads, learner isolation, opt-out,
+and deletion. Headless Chromium verified those browser controls with fake
+microphone audio and a simulated Gemini response. A live Gemini smoke test
+with two locally synthesized English clips identified past-tense and
+preposition mistakes, then recorded grounded evidence and moved both
+patterns to Improving. The live test used Hindi feedback and a temporary
+database. A provider response that fails local validation returns HTTP
+502 and leaves learning progress unchanged. M4 remains unstarted.
+
 ## Docker verification in the normal terminal
 
 Run the full stack from the canonical checkout.
@@ -174,5 +202,4 @@ Container startup and restart checks remain pending in the agent environment.
 Compose runs one service with FFmpeg in the image and bind-mounts
 `./data` into `/data`. The app uses a server-side Gemini key and defaults
 to `gemini-3.1-flash-lite`. Compose publishes port 8000, and the current
-app has no authentication. Learning memory, practice, and
-data deletion belong to later milestones.
+app has no account authentication. Personalised practice remains in M4.

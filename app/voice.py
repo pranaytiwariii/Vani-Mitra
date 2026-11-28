@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import io
 import os
 import subprocess
@@ -7,13 +8,15 @@ from enum import Enum
 from typing import Annotated
 
 from aiohttp import ClientError
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, Header, HTTPException, Request, Response
 from google import genai
 from google.genai import errors, types
 from httpx2 import HTTPError
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError, model_validator
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import ClientDisconnect
+
+from .memory import learner_id
 
 router = APIRouter()
 MAX_BYTES = 8 * 1024 * 1024
@@ -60,6 +63,14 @@ class Mistake(BaseModel):
     additional_example: Expression
 
 
+class NaturalnessSuggestion(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    original_expression: Expression
+    suggested_expression: Expression
+    explanation: FeedbackText
+
+
 class Analysis(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
@@ -69,6 +80,7 @@ class Analysis(BaseModel):
     transcript_reliable: bool
     corrected_sentence: Annotated[str, StringConstraints(min_length=1, max_length=8000)] | None
     mistakes: list[Mistake]
+    naturalness_suggestions: list[NaturalnessSuggestion] = Field(default_factory=list, max_length=5)
 
     @model_validator(mode="after")
     def validate_analysis(self):
@@ -76,7 +88,7 @@ class Analysis(BaseModel):
             raise ValueError("Inconsistent speech detection")
         if self.transcript_reliable and (not self.speech_detected or "[inaudible]" in self.transcript.casefold()):
             raise ValueError("Reliable transcription requires intelligible speech throughout")
-        if not self.transcript_reliable and (self.mistakes or self.corrected_sentence is not None):
+        if not self.transcript_reliable and (self.mistakes or self.naturalness_suggestions or self.corrected_sentence is not None):
             raise ValueError("Unreliable speech cannot have a grammar assessment")
         if bool(self.mistakes) != (self.corrected_sentence is not None):
             raise ValueError("A corrected sentence requires at least one mistake")
@@ -88,7 +100,40 @@ class Analysis(BaseModel):
             after = " ".join(mistake.corrected_expression.casefold().split())
             if before == after or before not in original or after not in corrected:
                 raise ValueError("Mistake expressions must be grounded in the two sentences")
+        for suggestion in self.naturalness_suggestions:
+            if " ".join(suggestion.original_expression.casefold().split()) not in original:
+                raise ValueError("Suggestions must refer to the original transcript")
         return self
+
+
+class CorrectUse(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    pattern_id: PatternID
+    expression: Expression
+    confident: bool
+
+
+class MemoryAnalysis(Analysis):
+    correct_uses: list[CorrectUse] = Field(default_factory=list, max_length=15)
+
+
+def provider_schema(model):
+    schema = model.model_json_schema()
+
+    def simplify(node):
+        if isinstance(node, dict):
+            for constraint in ("minLength", "maxLength", "maxItems"):
+                node.pop(constraint, None)
+            for child in node.values():
+                simplify(child)
+        elif isinstance(node, list):
+            for child in node:
+                simplify(child)
+
+    # Keep the provider grammar compact; Pydantic enforces these limits locally.
+    simplify(schema)
+    return schema
 
 
 def convert_audio(audio: bytes, demuxer: str) -> bytes:
@@ -123,7 +168,8 @@ def convert_audio(audio: bytes, demuxer: str) -> bytes:
 
 
 async def analyze_audio(
-    wav: bytes, key: str, native: Language, target: Language, feedback: Language
+    wav: bytes, key: str, native: Language, target: Language, feedback: Language,
+    historical_patterns: tuple[str, ...] = (),
 ) -> Analysis:
     prompt = f"""
 The learner's native language is {native.value}. The target language is {target.value}.
@@ -139,8 +185,8 @@ Otherwise set speech_detected to true.
 
 Set transcript_reliable to false if any part is unclear or recording quality
 prevents reliable assessment. In that case return corrected_sentence as null,
-mistakes as [], and use feedback to request a clearer recording without assessing
-grammar. Otherwise set transcript_reliable to true and assess the transcript.
+mistakes and naturalness_suggestions as [], and use feedback to request a
+clearer recording without assessing grammar. Otherwise set transcript_reliable to true and assess the transcript.
 
 Find each distinct, clear target-language error. Use the most specific allowed
 pattern_id and make one item per mistake, including when two mistakes occur in
@@ -151,11 +197,28 @@ Explain why each change helps and give a new additional_example in the target
 language. In corrected_sentence, preserve the original meaning and keep any
 intentional language switches. Respect Indian English accents, acceptable regional
 forms and intentional Hinglish. Do not flag these, fillers or punctuation as
-mistakes. Avoid style rewrites, pronunciation scoring and guesses about intent.
+mistakes. Avoid pronunciation scoring and guesses about intent.
+If you offer an optional naturalness improvement, put it only in
+naturalness_suggestions with the spoken original_expression, the
+suggested_expression, and an explanation in the feedback language. Use this for
+already grammatical wording; never include these edits in corrected_sentence
+or mistakes and never treat regional wording or code-switching as a defect.
 
 Use feedback for brief overall communication feedback based on the speech.
 If there are no clear mistakes, return mistakes as [] and corrected_sentence
 as null, and give positive feedback without inventing errors.
+"""
+    schema = Analysis
+    if historical_patterns:
+        schema = MemoryAnalysis
+        patterns = ", ".join(historical_patterns)
+        prompt += f"""
+Check only these previously observed patterns for confident correct usage:
+{patterns}. In correct_uses, provide short, self-contained expressions quoted
+from the spoken transcript that demonstrate the relevant rule in context.
+Never use a generated correction, example, or optional suggestion as evidence.
+Omit repeats, overlapping excerpts, uncertain judgments, and any pattern with a
+mistake in this recording. If speech is unreliable, return an empty list.
 """
     try:
         async with asyncio.timeout(45):
@@ -165,10 +228,10 @@ as null, and give positive feedback without inventing errors.
                     contents=[prompt, types.Part.from_bytes(data=wav, mime_type="audio/wav")],
                     config=types.GenerateContentConfig(
                         response_mime_type="application/json",
-                        response_json_schema=Analysis.model_json_schema(),
+                        response_json_schema=provider_schema(schema),
                     ),
                 )
-        return Analysis.model_validate_json(response.text or "")
+        return schema.model_validate_json(response.text or "")
     except TimeoutError:
         raise HTTPException(504, "Speech analysis timed out. Please try again.") from None
     except errors.APIError as exc:
@@ -190,6 +253,7 @@ async def analyze(
     native: Language = Language.hindi,
     target: Language = Language.english,
     feedback: Language = Language.hindi,
+    session_id: Annotated[str | None, Header(alias="X-Learning-Session", pattern=r"^[0-9a-f]{32}$")] = None,
 ):
     key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not key:
@@ -214,4 +278,16 @@ async def analyze(
         raise HTTPException(400, "The recording is empty.")
     wav = await run_in_threadpool(convert_audio, bytes(audio), FORMATS[media_type])
     response.headers["Cache-Control"] = "no-store"
-    return await analyze_audio(wav, key, native, target, feedback)
+    if session_id is None:
+        return await analyze_audio(wav, key, native, target, feedback)
+
+    memory = request.app.state.memory
+    learner = learner_id(request)
+    digest = hashlib.sha256(wav).hexdigest()
+    claim, history = await run_in_threadpool(memory.claim, learner, session_id, target.value, digest)
+    try:
+        analysis = await analyze_audio(wav, key, native, target, feedback, tuple(history))
+        await run_in_threadpool(memory.complete, learner, session_id, claim, analysis, history)
+        return analysis
+    finally:
+        await run_in_threadpool(memory.release, session_id, claim)

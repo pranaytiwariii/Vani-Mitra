@@ -34,11 +34,11 @@ class VoicePipelineTest(unittest.IsolatedAsyncioTestCase):
         self.generate = AsyncMock()
         sdk.aio.__aenter__.return_value.models.generate_content = self.generate
 
-    async def upload(self, body=None, mime="audio/webm;codecs=opus", query=""):
+    async def upload(self, body=None, mime="audio/webm;codecs=opus", query="", session=None):
         return await self.client.post(
             "/api/analyze" + query,
             content=self.audio if body is None else body,
-            headers={"Content-Type": mime},
+            headers={"Content-Type": mime, **({"X-Learning-Session": session} if session else {})},
         )
 
     async def test_main_screen_and_health_without_key(self):
@@ -57,6 +57,7 @@ class VoicePipelineTest(unittest.IsolatedAsyncioTestCase):
             "transcript_reliable": bool(transcript),
             "corrected_sentence": None,
             "mistakes": [],
+            "naturalness_suggestions": [],
             **fields,
         }
         self.provider_text(json.dumps(payload))
@@ -132,6 +133,59 @@ class VoicePipelineTest(unittest.IsolatedAsyncioTestCase):
         response = await self.upload()
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), expected)
+
+    async def test_opt_in_memory_upload_and_private_idempotent_sessions(self):
+        baseline = await self.client.get("/api/memory")
+        self.assertFalse(baseline.json()["enabled"])
+        self.assertEqual((await self.client.post("/api/memory/sessions")).status_code, 409)
+
+        enabled = await self.client.put("/api/memory", json={"enabled": True})
+        self.assertTrue(enabled.json()["enabled"])
+        self.assertIn("HttpOnly", enabled.headers["set-cookie"])
+        self.assertIn("SameSite=strict", enabled.headers["set-cookie"])
+        session = (await self.client.post("/api/memory/sessions")).json()["session_id"]
+
+        self.provider_result("I go yesterday.", corrected_sentence="I went yesterday.", mistakes=[
+            {"pattern_id": "past_tense_usage", "original_expression": "I go", "corrected_expression": "I went",
+             "explanation": "यह बीते समय की बात है।", "additional_example": "I went home."},
+        ])
+        response = await self.upload(session=session)
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual((await self.upload(session=session)).status_code, 409)
+        self.generate.assert_awaited_once()
+
+        distinct_audio = subprocess.check_output([
+            "ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=880:duration=1",
+            "-c:a", "libopus", "-f", "webm", "pipe:1",
+        ])
+        session = (await self.client.post("/api/memory/sessions")).json()["session_id"]
+        self.provider_result("I went home.", correct_uses=[
+            {"pattern_id": "past_tense_usage", "expression": "I went home", "confident": True},
+        ])
+        response = await self.upload(distinct_audio, session=session)
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertNotIn("correct_uses", response.json())
+        self.assertIn("past_tense_usage", self.generate.await_args.kwargs["contents"][0])
+        self.assertNotIn("I go yesterday.", self.generate.await_args.kwargs["contents"][0])
+        progress = (await self.client.get("/api/memory")).json()
+        self.assertEqual(progress["patterns"][0]["state"], "improving")
+        self.assertEqual(len(progress["sessions"]), 2)
+
+        async with AsyncClient(transport=ASGITransport(app=main.app), base_url="http://testserver") as guest:
+            self.assertEqual((await guest.get("/api/memory")).json()["patterns"], [])
+        await self.client.put("/api/memory", json={"enabled": False})
+        self.provider_result("I made an effective choice.", naturalness_suggestions=[
+            {"original_expression": "I made an effective choice", "suggested_expression": "I made a good choice",
+             "explanation": "इस तरह कहना बोलचाल में अधिक आम है।"},
+        ])
+        response = await self.upload()
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(len(response.json()["naturalness_suggestions"]), 1)
+        self.assertEqual(response.json()["mistakes"], [])
+        self.assertNotIn("correct_uses", self.generate.await_args.kwargs["config"].response_json_schema["properties"])
+        self.assertEqual(len((await self.client.get("/api/memory")).json()["sessions"]), 2)
+        self.assertFalse((await self.client.delete("/api/memory")).json()["exists"])
+        self.assertEqual((await self.client.get("/api/memory")).json()["patterns"], [])
 
     async def test_invalid_uploads_do_not_call_provider(self):
         for body, mime, code in [

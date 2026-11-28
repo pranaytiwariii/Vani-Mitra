@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from .memory import Memory, router as memory_router
 from .tts import router as tts_router
 from .voice import router as voice_router
 
@@ -50,6 +51,8 @@ def key_is_set() -> bool:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    app.state.memory = Memory(DB_PATH)
+    app.state.memory.initialize()
     if not key_is_set():
         print("WARNING: GEMINI_API_KEY is not set. App will run, AI features are off.")
     yield
@@ -58,6 +61,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Vaani Coach", lifespan=lifespan)
 app.include_router(voice_router)
 app.include_router(tts_router)
+app.include_router(memory_router)
 
 
 @app.get("/health")

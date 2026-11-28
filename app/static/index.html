@@ -122,6 +122,10 @@
       <h2>Mistakes and examples</h2>
       <div id="mistakes"></div>
     </div>
+    <div id="suggestion-section" hidden>
+      <h2>Optional naturalness suggestions</h2>
+      <ul id="suggestions"></ul>
+    </div>
     <div id="playback" class="playback" hidden>
       <button id="repeat" type="button" disabled>Repeat</button>
       <button id="repeat-slowly" type="button" disabled>Repeat slowly</button>
@@ -129,6 +133,14 @@
       <audio id="playback-audio" controls hidden></audio>
     </div>
   </section>
+
+  <details class="playback">
+    <summary>Learning memory</summary>
+    <p><label><input id="memory-enabled" type="checkbox" disabled> Save learning progress on this browser</label></p>
+    <p id="memory-status" role="status"></p>
+    <ul id="memory-patterns"></ul>
+    <button id="delete-memory" type="button" disabled>Delete learning data</button>
+  </details>
 
   <details id="playback-diagnostics" class="playback">
     <summary>Playback diagnostics</summary>
@@ -142,6 +154,7 @@
 
 <script src="/static/playback.js" defer></script>
 <script src="/static/feedback.js" defer></script>
+<script src="/static/memory.js" defer></script>
 <script src="/static/voice.js" defer></script>
 </body>
 </html>

@@ -14,6 +14,7 @@ function setBusy(busy) {
   mic.disabled = busy || !consent.checked;
   consent.disabled = busy;
   languages.disabled = busy;
+  setMemoryRecording(busy);
 }
 
 async function upload(audio, settings) {
@@ -23,9 +24,11 @@ async function upload(audio, settings) {
   }
   hint.textContent = "Analysing recording…";
   try {
+    const session = await createMemorySession();
     const response = await fetch(`/api/analyze?${settings}`, {
       method: "POST",
       body: audio,
+      headers: session ? {"X-Learning-Session": session} : {},
       signal: AbortSignal.timeout(85000),
     });
     const data = await response.json();
@@ -34,6 +37,7 @@ async function upload(audio, settings) {
       return;
     }
     renderAnalysis(data, settings);
+    if (session) await refreshMemory();
     hint.textContent = data.transcript_reliable ? "Analysis complete." : "Try a clearer recording.";
   } catch (error) {
     hint.textContent = error.name === "TimeoutError"

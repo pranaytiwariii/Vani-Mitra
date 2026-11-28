@@ -83,6 +83,8 @@ M2 adds `transcript_reliable`, `corrected_sentence` and `mistakes`.
 A mistake contains `pattern_id`, `original_expression`,
 `corrected_expression`, `explanation` and `additional_example`.
 The stable IDs are defined by `PatternID` in `app/voice.py`.
+Optional wording improvements appear in `naturalness_suggestions` and in a
+separate section of the page. They carry no learning pattern ID.
 
 Correct sentences and unreliable recordings return `corrected_sentence: null`
 and an empty mistake list. Unreliable recordings can still show the audible
@@ -91,9 +93,35 @@ transcribes and analyses the recording in one request. Transcript fidelity
 and language judgments need real-recording checks, including Hinglish and
 regional English.
 
+## M3 learning memory
+
+Open **Learning memory** and enable **Save learning progress on this browser**
+to track spontaneous recordings. The app uses an anonymous browser token.
+Disabling memory pauses new tracking and leaves previous progress available
+for viewing or deletion. **Delete learning data** removes the associated
+profile, history, and evidence. Grammar analysis works with memory disabled.
+
+The current mastery streak requires five distinct, confidently correct
+expressions from at least three spontaneous sessions. Evidence must occur in
+the original transcript. Recurrence resets the streak. Optional wording
+suggestions and guided practice cannot change spontaneous mastery. The
+database can distinguish practice sessions, and the app currently offers
+spontaneous recording only.
+
+The browser obtains a server-generated ID from `POST /api/memory/sessions`
+and sends it as `X-Learning-Session` on `POST /api/analyze`. Duplicate or
+unavailable sessions return HTTP 409 before sending another Gemini request.
+`GET /api/memory` returns progress and recent session metadata,
+`PUT /api/memory` sets the preference and `DELETE /api/memory` deletes the
+cookie's profile. The analysis request may include up to five previously
+observed pattern IDs for the selected target language. It sends no previous
+transcripts or stored examples.
+
 ## Data
 
 Record your voice only. Stopping a recording sends it to the backend and then
 to Gemini for transcription and language feedback. The app processes
 audio in memory. SQLite lives at `./data/app.db` (mounted at `/data`), and
-the voice pipeline does not write transcripts or feedback there.
+opt-in memory stores pattern counters, selected expressions and corrections,
+deduplicated evidence, and session metadata. It does not store complete
+recordings, transcripts, or feedback.
