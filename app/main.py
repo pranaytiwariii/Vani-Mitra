@@ -1,0 +1,68 @@
+import os
+import sqlite3
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+BASE_DIR = Path(__file__).parent
+STATIC_DIR = BASE_DIR / "static"
+DATA_DIR = Path(os.environ.get("DATA_DIR", "/data"))
+DB_PATH = DATA_DIR / "app.db"
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS mistakes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL DEFAULT 'demo',
+    pattern_tag TEXT NOT NULL,
+    original TEXT,
+    correction TEXT,
+    explanation TEXT,
+    count INTEGER NOT NULL DEFAULT 1,
+    status TEXT NOT NULL DEFAULT 'identified',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+"""
+
+
+def get_db() -> sqlite3.Connection:
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db() -> None:
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    with get_db() as conn:
+        conn.executescript(SCHEMA)
+
+
+def key_is_set() -> bool:
+    return bool(os.environ.get("GEMINI_API_KEY", "").strip())
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    if not key_is_set():
+        print("WARNING: GEMINI_API_KEY is not set. App will run, AI features are off.")
+    yield
+
+
+app = FastAPI(title="Vaani Coach", lifespan=lifespan)
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "gemini_key_set": key_is_set(), "db": DB_PATH.exists()}
+
+
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+@app.get("/")
+def index():
+    return FileResponse(STATIC_DIR / "index.html")

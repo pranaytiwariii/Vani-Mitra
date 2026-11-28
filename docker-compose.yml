@@ -1,0 +1,12 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      # Works without a .env file: falls back to empty, app still boots.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      DATA_DIR: /data
+    volumes:
+      - ./data:/data
+    restart: unless-stopped

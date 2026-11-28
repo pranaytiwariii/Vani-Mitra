@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vaani Coach</title>
+<style>
+  :root {
+    --paper: #f2f5f4;
+    --ink: #14272b;
+    --muted: #5b6e72;
+    --line: #d3dcdb;
+    --teal: #0b5d5b;
+    --marigold: #f2a900;
+    --warn: #9a3412;
+    --warn-bg: #fdecdc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #0f1d20;
+      --ink: #e6efee;
+      --muted: #93a8ab;
+      --line: #25393d;
+      --teal: #5fc4bf;
+      --warn: #f6b27a;
+      --warn-bg: #3a2616;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Noto Sans", "Noto Sans Devanagari", "Noto Sans Tamil", system-ui, sans-serif;
+    line-height: 1.55;
+    display: flex;
+    justify-content: center;
+  }
+  main { width: 100%; max-width: 30rem; padding: 2rem 1.25rem 3rem; }
+  h1 { font-size: 1.6rem; margin: 0 0 .25rem; letter-spacing: -.01em; }
+  .sub { margin: 0 0 2rem; color: var(--muted); }
+  .stage { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 1.5rem 0 2rem; }
+  #mic {
+    width: 7.5rem; height: 7.5rem; border-radius: 50%;
+    border: 0; background: var(--marigold); color: #1b1300;
+    font: inherit; font-weight: 600; cursor: pointer;
+    transition: transform .12s ease;
+  }
+  #mic:active { transform: scale(.96); }
+  #mic:focus-visible { outline: 3px solid var(--teal); outline-offset: 4px; }
+  #hint { margin: 0; color: var(--muted); font-size: .95rem; text-align: center; }
+  .panel {
+    border: 1px solid var(--line); border-radius: .75rem;
+    padding: 1rem 1.1rem; min-height: 6rem;
+  }
+  .panel h2 { font-size: .95rem; margin: 0 0 .5rem; font-weight: 600; }
+  #result { margin: 0; color: var(--muted); white-space: pre-wrap; }
+  #notice {
+    display: none; margin-top: 1rem; padding: .75rem 1rem;
+    background: var(--warn-bg); color: var(--warn); border-radius: .5rem; font-size: .9rem;
+  }
+  footer { margin-top: 1.5rem; font-size: .8rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Vaani Coach</h1>
+  <p class="sub">Speak. Get corrected. Practise what you actually get wrong.</p>
+
+  <section class="stage" aria-label="Voice input">
+    <button id="mic" type="button" aria-label="Start speaking">Tap to speak</button>
+    <p id="hint">Recording arrives in the next build step.</p>
+  </section>
+
+  <section class="panel" aria-live="polite">
+    <h2>Feedback</h2>
+    <p id="result">Your corrections will appear here.</p>
+  </section>
+
+  <div id="notice" role="status"></div>
+  <footer id="status">Checking server...</footer>
+</main>
+
+<script>
+  const notice = document.getElementById("notice");
+  const status = document.getElementById("status");
+
+  document.getElementById("mic").addEventListener("click", () => {
+    document.getElementById("result").textContent =
+      "Microphone capture is not wired up yet. That is step 2.";
+  });
+
+  fetch("/health")
+    .then(r => r.json())
+    .then(h => {
+      status.textContent = h.status === "ok" ? "Server running." : "Server problem.";
+      if (!h.gemini_key_set) {
+        notice.style.display = "block";
+        notice.textContent =
+          "GEMINI_API_KEY is not set on the server. The app runs, but speech analysis stays off until you add the key.";
+      }
+    })
+    .catch(() => { status.textContent = "Cannot reach the server."; });
+</script>
+</body>
+</html>
