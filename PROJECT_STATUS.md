@@ -70,8 +70,8 @@ The browser displays the original transcript, correction and individual
 mistake cards. SpeechSynthesis reads corrections in the recorded target
 language and feedback and explanations in the recorded feedback language.
 Repeat and slow repeat reuse the selected text and cancel any active playback.
-If a matching local system voice is unavailable, the text remains readable
-and the app shows a playback message.
+The app prefers compatible browser voices and can fall back automatically
+to Gemini audio.
 
 Ten ASGI tests passed with real FFmpeg and simulated provider responses.
 Headless Chromium passed fake microphone capture, mistake card rendering,
@@ -85,6 +85,51 @@ Hindi explanations, clean Hinglish and regional English, and retry behavior
 with unclear audio. Verify audible Hindi and English playback on the demo
 device. Use the recordings in [README.md](README.md). The single-request
 design is in use pending those fidelity checks.
+
+### Playback incident on Omarchy
+
+The developer reported silence from **Listen to feedback** and **Listen to
+explanation**. The old code sampled the voice list only at click time, skipped
+paused-state recovery, and lacked a start event or watchdog. These were
+application gaps. Headless Chromium exposed zero voices in this environment,
+although eSpeak NG listed a Hindi voice. The developer confirmed that Omarchy Chromium reports zero voices. Windows
+Chrome exposes seven voices and played Hindi and English via the browser
+console. Its Hindi voice, Google हिन्दी, is remote (hi-IN).
+
+Playback listens for `voiceschanged`, selects browser voices by exact locale
+or base language, and prefers a local voice only when equally suitable. It
+resumes paused synthesis and cancels the prior
+utterance, audio player or in-flight fetch before replacing it. Diagnostics
+show available voices, browser queue and pause state, the selected voice,
+and errors. Browser events drive the Preparing, Speaking, Completed and
+Failed states, with timeouts for missing start and finish events.
+
+`POST /api/tts` uses the same server key and returns validated WAV audio for the
+browser player when `GEMINI_TTS_ENABLED=true`. The browser requests the
+fallback automatically on missing or failed browser speech. Up to eight
+clips are cached in memory for the current recording. Gemini 3.8 Flash-Lite TTS and 3.8 Flash TTS both support
+English, Hindi and Marathi. The Lite model is the lower-cost read-aloud choice.
+Google lists a standard free tier with project-specific quota and paid standard
+rates of $0.50 per million input text tokens and $6 per million output audio
+tokens through December 31, 2026. From January 1, 2027 those rates are $1 and
+$12. The project's exact RPM, TPM and RPD limits are available in Google AI
+Studio and were not measured by the smoke test.
+[Supported languages](https://ai.google.dev/gemini-api/docs/speech-generation#languages) ·
+[Pricing](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.8-flash-lite-tts) ·
+[Rate limits](https://ai.google.dev/gemini-api/docs/rate-limits)
+
+A live request using the configured Gemini key returned valid, nonempty
+mono 24 kHz WAV for a short Hindi test sentence. All 13 integration tests
+passed, including fallback configuration with no key, WAV validation, and
+provider quota errors. Headless Chromium verified late voice loading, pause
+recovery, speech events, cancellation, and manual recovery from blocked
+autoplay. It played the generated WAV and reused it for slow replay. Verify audibility from the interactive browser on the
+Omarchy laptop. M3 remains unstarted.
+
+The follow-up passed four playback regression tests covering remote Hindi,
+local English, zero voices and browser errors. Headless Chromium verified
+automatic WAV fallback and replay with one synthesis request. The updated
+app still needs an audible playback check on both desktop browsers.
 
 ## Docker verification in the normal terminal
 

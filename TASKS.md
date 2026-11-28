@@ -157,3 +157,32 @@ Record actual test results and remaining blockers.
   intentional Hinglish, acceptable regional English and audible device
   playback remains pending. Compose config resolves without credentials.
   The agent could not access the Docker socket. M3 and M4 were not started.
+
+### 2026-11-28 — M2 playback investigation
+
+- Confirmed the old app did not wait for `voiceschanged`, resume paused
+  synthesis, or verify that speech started. The test environment has an
+  eSpeak NG Hindi voice, but headless Chromium exposed zero browser voices.
+  The cause on the developer’s interactive Omarchy browser is still open.
+- Added lifecycle states and playback diagnostics, and an opt-in Gemini WAV
+  fallback using the existing server key. Thirteen integration tests passed.
+  A live Gemini request returned a nonempty mono 24 kHz Hindi WAV. Compose
+  configuration resolved without keys, and access to the Docker socket was denied.
+- Headless Chromium verified late voice loading, pause recovery, speech
+  events, cancellation, failure diagnostics, blocked-autoplay recovery, and
+  replay of the generated WAV without a second synthesis request.
+- Audible output and browser diagnostics still need a check on the Omarchy
+  laptop. M3 remains unstarted.
+
+### 2026-11-28 — M2 Windows and Omarchy playback follow-up
+
+- The developer verified Hindi and English speech in the Windows Chrome
+  console. Its Hindi voice is the remote Google हिन्दी (hi-IN). Omarchy
+  Chromium reports zero voices.
+- Added remote browser voice support, automatic Gemini fallback when
+  configured, voice/provider diagnostics, and an in-memory clip cache.
+- Four playback regression tests and all 13 API integration tests passed.
+  Headless Chromium automatically requested fallback with zero voices and
+  replayed a real WAV without a second synthesis request.
+- The updated app still needs an audible playback check on Windows and
+  Omarchy. M3 remains unstarted.

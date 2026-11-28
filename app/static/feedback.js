@@ -7,69 +7,10 @@ const listenFeedback = document.getElementById("listen-feedback");
 const mistakeSection = document.getElementById("mistake-section");
 const mistakeList = document.getElementById("mistakes");
 const playback = document.getElementById("playback");
-const repeat = document.getElementById("repeat");
-const repeatSlowly = document.getElementById("repeat-slowly");
-const playbackStatus = document.getElementById("playback-status");
-
 const languageTags = {Hindi: "hi-IN", English: "en-IN", Marathi: "mr-IN"};
-let lastSpeech;
-let activeUtterance;
-
-function cancelPlayback() {
-  activeUtterance = undefined;
-  window.speechSynthesis?.cancel();
-}
-
-function speakFeedback(text, language, rate = 1) {
-  cancelPlayback();
-  playbackStatus.textContent = "";
-  lastSpeech = {text, language};
-  repeat.disabled = false;
-  repeatSlowly.disabled = false;
-
-  const synthesis = window.speechSynthesis;
-  if (!synthesis || !window.SpeechSynthesisUtterance) {
-    playbackStatus.textContent = "Speech playback is unavailable in this browser.";
-    return;
-  }
-  const tag = languageTags[language];
-  const voices = synthesis.getVoices().filter(voice => voice.localService);
-  const voice = voices.find(item => item.lang.toLowerCase() === tag.toLowerCase())
-    || voices.find(item => item.lang.toLowerCase().split("-")[0] === tag.split("-")[0]);
-  if (!voice) {
-    playbackStatus.textContent = `No system voice is available for ${language}. You can read the feedback above.`;
-    return;
-  }
-
-  const utterance = new SpeechSynthesisUtterance(text);
-  activeUtterance = utterance;
-  utterance.lang = tag;
-  utterance.voice = voice;
-  utterance.rate = rate;
-  utterance.onend = () => {
-    if (activeUtterance === utterance) activeUtterance = undefined;
-  };
-  utterance.onerror = () => {
-    if (activeUtterance !== utterance) return;
-    activeUtterance = undefined;
-    playbackStatus.textContent = "Speech playback failed. Try again or read the feedback above.";
-  };
-  synthesis.speak(utterance);
-}
-
-repeat.addEventListener("click", () => {
-  if (lastSpeech) speakFeedback(lastSpeech.text, lastSpeech.language);
-});
-repeatSlowly.addEventListener("click", () => {
-  if (lastSpeech) speakFeedback(lastSpeech.text, lastSpeech.language, 0.75);
-});
 
 function clearAnalysis() {
-  cancelPlayback();
-  lastSpeech = undefined;
-  repeat.disabled = true;
-  repeatSlowly.disabled = true;
-  playbackStatus.textContent = "";
+  resetPlayback();
   transcript.textContent = "";
   result.textContent = "";
   correction.hidden = true;

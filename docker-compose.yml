@@ -7,6 +7,7 @@ services:
       # Works without a .env file: falls back to empty, app still boots.
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite}
+      GEMINI_TTS_ENABLED: ${GEMINI_TTS_ENABLED:-false}
       DATA_DIR: /data
     volumes:
       - ./data:/data

@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from .tts import router as tts_router
 from .voice import router as voice_router
 
 BASE_DIR = Path(__file__).parent
@@ -56,6 +57,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Vaani Coach", lifespan=lifespan)
 app.include_router(voice_router)
+app.include_router(tts_router)
 
 
 @app.get("/health")

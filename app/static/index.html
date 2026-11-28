@@ -68,6 +68,8 @@
   .corrected-expression { color: var(--teal); font-weight: 650; }
   .playback { margin-top: .75rem; }
   .playback button, .listen { font: inherit; color: var(--ink); background: var(--control); border: 1px solid var(--line); border-radius: .35rem; padding: .25rem .55rem; }
+  #playback-audio { width: 100%; margin-top: .5rem; }
+  #diagnostic-output { white-space: pre-wrap; overflow-wrap: anywhere; }
   #playback-status { margin: .5rem 0 0; color: var(--muted); }
   #hint { margin: 0; color: var(--muted); font-size: .95rem; text-align: center; }
   .panel {
@@ -124,13 +126,21 @@
       <button id="repeat" type="button" disabled>Repeat</button>
       <button id="repeat-slowly" type="button" disabled>Repeat slowly</button>
       <p id="playback-status" role="status"></p>
+      <audio id="playback-audio" controls hidden></audio>
     </div>
   </section>
+
+  <details id="playback-diagnostics" class="playback">
+    <summary>Playback diagnostics</summary>
+    <p>Remote browser voices and Gemini audio send the selected text to their speech provider.</p>
+    <p id="diagnostic-output"></p>
+  </details>
 
   <div id="notice" role="status"></div>
   <footer id="status">Checking server...</footer>
 </main>
 
+<script src="/static/playback.js" defer></script>
 <script src="/static/feedback.js" defer></script>
 <script src="/static/voice.js" defer></script>
 </body>
