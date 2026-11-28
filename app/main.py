@@ -1,11 +1,13 @@
 import os
 import sqlite3
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, closing
 from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+
+from .voice import router as voice_router
 
 BASE_DIR = Path(__file__).parent
 STATIC_DIR = BASE_DIR / "static"
@@ -36,7 +38,7 @@ def get_db() -> sqlite3.Connection:
 
 def init_db() -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
-    with get_db() as conn:
+    with closing(get_db()) as conn, conn:
         conn.executescript(SCHEMA)
 
 
@@ -53,6 +55,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Vaani Coach", lifespan=lifespan)
+app.include_router(voice_router)
 
 
 @app.get("/health")

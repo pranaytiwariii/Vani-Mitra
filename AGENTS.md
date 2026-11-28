@@ -24,13 +24,24 @@ for the Build for Bharat hackathon.
 Do not introduce additional frameworks or services
 unless necessary and approved.
 
+## Language requirements
+- Develop, validate and demonstrate Hindi → English first. Use Hindi as
+  the learner's native and feedback languages, and English as the target.
+- Keep native, target and feedback languages independently configurable.
+  Preserve the existing multilingual structure and avoid hardcoding a pair.
+- Treat Marathi as secondary support. Keep Tamil in the future multilingual
+  roadmap. Hindi feedback is the primary validation path because the current
+  evaluator cannot reliably validate Tamil feedback. Use Hindi and English
+  for all initial manual tests and demonstrations.
+
 ## Product principles
 - Voice is the primary interaction medium.
 - Learn from the user's actual communication habits.
-- Respect regional accents and linguistic identities.
-- Do not treat intentional code-switching as an error.
+- Respect Indian English accents and other regional linguistic identities.
+- Distinguish grammatical mistakes from acceptable regional linguistic
+  variations. Respect intentional Hinglish code-switching.
 - Preserve grammatical errors in original transcripts.
-- Explain mistakes in the user's native language.
+- Explain mistakes in the learner's configured feedback language.
 - Detect recurring linguistic patterns.
 - Generate personalised exercises.
 - Distinguish practice from spontaneous speech.

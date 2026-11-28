@@ -6,7 +6,9 @@
 <title>Vaani Coach</title>
 <style>
   :root {
+    color-scheme: light;
     --paper: #f2f5f4;
+    --control: #fff;
     --ink: #14272b;
     --muted: #5b6e72;
     --line: #d3dcdb;
@@ -17,7 +19,9 @@
   }
   @media (prefers-color-scheme: dark) {
     :root {
+      color-scheme: dark;
       --paper: #0f1d20;
+      --control: #18292d;
       --ink: #e6efee;
       --muted: #93a8ab;
       --line: #25393d;
@@ -49,6 +53,22 @@
   }
   #mic:active { transform: scale(.96); }
   #mic:focus-visible { outline: 3px solid var(--teal); outline-offset: 4px; }
+  #mic:disabled { opacity: .6; cursor: default; }
+  #languages { display: grid; gap: .5rem; }
+  #languages label { display: flex; justify-content: space-between; gap: 1rem; }
+  #languages select, #languages option { background-color: var(--control); color: var(--ink); }
+  #languages select { font: inherit; border: 1px solid var(--line); border-radius: .3rem; padding: .15rem .4rem; }
+  #timer { color: var(--warn); font-weight: 600; }
+  #transcript, #corrected, .mistake { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .panel > :not(:first-child) h2 { margin-top: 1rem; }
+  .mistake { border: 1px solid var(--line); border-radius: .5rem; padding: .75rem; margin-top: .75rem; }
+  .mistake p, .mistake h3 { margin: 0 0 .5rem; }
+  .mistake h3 { font-size: 1rem; }
+  .original-expression { color: var(--warn); }
+  .corrected-expression { color: var(--teal); font-weight: 650; }
+  .playback { margin-top: .75rem; }
+  .playback button, .listen { font: inherit; color: var(--ink); background: var(--control); border: 1px solid var(--line); border-radius: .35rem; padding: .25rem .55rem; }
+  #playback-status { margin: .5rem 0 0; color: var(--muted); }
   #hint { margin: 0; color: var(--muted); font-size: .95rem; text-align: center; }
   .panel {
     border: 1px solid var(--line); border-radius: .75rem;
@@ -68,40 +88,50 @@
   <h1>Vaani Coach</h1>
   <p class="sub">Speak. Get corrected. Practise what you actually get wrong.</p>
 
+  <fieldset id="languages">
+    <legend>Languages</legend>
+    <label>Native language <select name="native"><option selected>Hindi</option><option>English</option><option>Marathi</option></select></label>
+    <label>Target language <select name="target"><option>Hindi</option><option selected>English</option><option>Marathi</option></select></label>
+    <label>Feedback language <select name="feedback"><option selected>Hindi</option><option>English</option><option>Marathi</option></select></label>
+  </fieldset>
   <section class="stage" aria-label="Voice input">
-    <button id="mic" type="button" aria-label="Start speaking">Tap to speak</button>
-    <p id="hint">Recording arrives in the next build step.</p>
+    <label><input id="consent" type="checkbox"> I agree to record only my voice and send it to Gemini for analysis.</label>
+    <button id="mic" type="button" disabled>Start recording</button>
+    <span id="timer" hidden>Recording · 0:00</span>
+    <p id="hint" role="status">Allow microphone access when prompted. Recordings stop after 60 seconds.</p>
   </section>
 
-  <section class="panel" aria-live="polite">
-    <h2>Feedback</h2>
-    <p id="result">Your corrections will appear here.</p>
+  <section class="panel" aria-label="Analysis">
+    <div>
+      <h2>Original transcript</h2>
+      <p id="transcript" dir="auto">Your words will appear here after recording.</p>
+    </div>
+    <div id="correction" hidden>
+      <h2>Corrected sentence</h2>
+      <p id="corrected" dir="auto"></p>
+      <button id="listen-correction" class="listen" type="button">Listen to correction</button>
+    </div>
+    <div>
+      <h2>Communication feedback</h2>
+      <p id="result" dir="auto" aria-live="polite"></p>
+      <button id="listen-feedback" class="listen" type="button" hidden>Listen to feedback</button>
+    </div>
+    <div id="mistake-section" hidden>
+      <h2>Mistakes and examples</h2>
+      <div id="mistakes"></div>
+    </div>
+    <div id="playback" class="playback" hidden>
+      <button id="repeat" type="button" disabled>Repeat</button>
+      <button id="repeat-slowly" type="button" disabled>Repeat slowly</button>
+      <p id="playback-status" role="status"></p>
+    </div>
   </section>
 
   <div id="notice" role="status"></div>
   <footer id="status">Checking server...</footer>
 </main>
 
-<script>
-  const notice = document.getElementById("notice");
-  const status = document.getElementById("status");
-
-  document.getElementById("mic").addEventListener("click", () => {
-    document.getElementById("result").textContent =
-      "Microphone capture is not wired up yet. That is step 2.";
-  });
-
-  fetch("/health")
-    .then(r => r.json())
-    .then(h => {
-      status.textContent = h.status === "ok" ? "Server running." : "Server problem.";
-      if (!h.gemini_key_set) {
-        notice.style.display = "block";
-        notice.textContent =
-          "GEMINI_API_KEY is not set on the server. The app runs, but speech analysis stays off until you add the key.";
-      }
-    })
-    .catch(() => { status.textContent = "Cannot reach the server."; });
-</script>
+<script src="/static/feedback.js" defer></script>
+<script src="/static/voice.js" defer></script>
 </body>
 </html>

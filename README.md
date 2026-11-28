@@ -4,15 +4,65 @@ Voice-first language coach for Indian learners.
 
 ## Run
 
-    docker compose up --build
+```sh
+cd ~/Projects/vaani-coach
+docker compose up --build
+```
 
-Open http://localhost:8000. Health check: http://localhost:8000/health
+Open http://localhost:8000. The home screen and http://localhost:8000/health work
+without a key or a local `.env` file. To enable analysis, copy `.env.example`
+to `.env` if needed, set `GEMINI_API_KEY`, and run the Compose command again.
+Set `GEMINI_MODEL` to override the default model, `gemini-3.1-flash-lite`.
 
-The app starts without any API key. To enable AI features:
+## Verify M2 with a microphone
 
-    cp .env.example .env
-    # edit .env and set GEMINI_API_KEY
+1. Open the app on localhost. Select Hindi as native, English as target and
+   Hindi as feedback. Tick the consent checkbox, allow microphone access,
+   and check that the recording timer is visible.
+2. Say “Yesterday I go college.” The original transcript should keep the
+   spoken words. Expect “Yesterday, I went to college” as the correction,
+   separate cards for past tense and preposition usage, and Hindi explanations.
+   Listen to a card and the corrected sentence. Try **Repeat** and **Repeat
+   slowly**. Playback uses available local system voices for Hindi and English.
+3. Say “Yesterday I went to college.” Expect positive feedback and no mistake
+   cards. Then say “I was late, लेकिन मैंने काम पूरा किया, and then I went home.”
+   Check that both languages remain in the transcript and the switches are
+   accepted. Try an unclear recording and check that the app asks you to retry
+   and hides corrections and cards.
+4. To verify invalid audio rejection with a key configured, run
+
+   ```sh
+   curl -i -H 'Content-Type: audio/webm' --data-binary 'invalid audio' \
+     http://localhost:8000/api/analyze
+   ```
+
+   Expect HTTP 422. A missing server key returns HTTP 503.
+
+For automated tests, install the Python requirements in a virtual environment,
+ensure FFmpeg is on PATH, and run `python -m unittest discover -s tests -v`.
+The tests use synthetic audio and simulated Gemini replies.
+
+## Analysis response
+
+`POST /api/analyze` accepts raw audio and the same optional `native`,
+`target` and `feedback` query parameters. The response retains
+`transcript`, `speech_detected` and `feedback`. The latter now provides
+overall communication feedback in the selected feedback language.
+M2 adds `transcript_reliable`, `corrected_sentence` and `mistakes`.
+A mistake contains `pattern_id`, `original_expression`,
+`corrected_expression`, `explanation` and `additional_example`.
+The stable IDs are defined by `PatternID` in `app/voice.py`.
+
+Correct sentences and unreliable recordings return `corrected_sentence: null`
+and an empty mistake list. Unreliable recordings can still show the audible
+portion of the original transcript and ask the learner to try again. Gemini
+transcribes and analyses the recording in one request. Transcript fidelity
+and language judgments need real-recording checks, including Hinglish and
+regional English.
 
 ## Data
 
-SQLite lives at `./data/app.db` (mounted into the container at `/data`).
+Record your voice only. Stopping a recording sends it to the backend and then
+to Gemini for transcription and language feedback. The app processes
+audio in memory. SQLite lives at `./data/app.db` (mounted at `/data`), and
+the voice pipeline does not write transcripts or feedback there.

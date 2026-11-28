@@ -1,37 +1,45 @@
 
 # VoiceMitra — Development Tasks
 
+Primary development and demo use Hindi as the native and feedback languages
+and English as the target language. Marathi is secondary support. Tamil is
+part of the future multilingual roadmap. Use Hindi and English for all
+initial manual testing and demonstrations.
+
 ## P0 — Required functionality
 
 ### M0: Foundation and repository audit
 - [x] Initial Docker startup reported successful
 - [x] Initial health endpoint reported successful
-- [ ] Inspect existing codebase
+- [x] Inspect existing codebase
 - [ ] Verify SQLite persistence
 - [ ] Verify startup without API keys
-- [ ] Verify .gitignore and .env.example
-- [ ] Document existing architecture
+- [x] Verify .gitignore and .env.example
+- [x] Document existing architecture
 
 ### M1: Voice pipeline
-- [ ] Browser microphone recording
-- [ ] Recording timer and visible indicator
-- [ ] Upload audio to backend
-- [ ] Convert audio using FFmpeg
-- [ ] Gemini audio analysis
-- [ ] Verbatim transcription
-- [ ] Structured Pydantic response validation
-- [ ] Test actual Hindi speech
-- [ ] Handle invalid audio and API failures
+- [x] Browser microphone recording
+- [x] Recording timer and visible indicator
+- [x] Upload audio to backend
+- [x] Convert audio using FFmpeg
+- [x] Gemini audio analysis
+- [x] Verbatim transcription
+- [x] Structured Pydantic response validation
+- [x] Keep native, target and feedback languages independently configurable
+- [x] Test actual English speech with Hindi feedback
+- [ ] Test intentional Hinglish code-switching
+- [x] Handle invalid audio and API failures
 
 ### M2: Language analysis and feedback
 - [ ] Grammar mistake detection
-- [ ] Stable linguistic pattern identifiers
-- [ ] Original and corrected expressions
-- [ ] Native-language explanations
+- [x] Stable linguistic pattern identifiers
+- [x] Original and corrected expressions
+- [ ] Explanations in the configured feedback language, validated in Hindi
 - [ ] Spoken feedback
-- [ ] Repeat correction
-- [ ] Handle uncertain transcription
-- [ ] Respect accents and code-switching
+- [x] Repeat correction
+- [x] Handle uncertain transcription
+- [ ] Respect Indian English accents and intentional Hinglish code-switching
+- [ ] Distinguish grammar errors from acceptable regional linguistic variations
 
 ### M3: Adaptive learning memory
 - [ ] Persistent learner profile
@@ -47,7 +55,7 @@
 ### M4: Personalised practice
 - [ ] Select recurring learning pattern
 - [ ] Generate relevant exercise
-- [ ] Speak exercise
+- [ ] Speak exercise instructions in the configured feedback language
 - [ ] Record learner response
 - [ ] Evaluate answer
 - [ ] Save practice results
@@ -69,7 +77,7 @@
 - [ ] Voice-based onboarding
 - [ ] Start and stop listening
 - [ ] Repeat correction
-- [ ] Explain in native language
+- [ ] Explain in the configured feedback language, including “Explain in Hindi” for the primary demo
 - [ ] Generate another exercise
 
 ## P0 — Submission readiness
@@ -80,6 +88,7 @@
 - [ ] Test with real API key locally
 - [ ] Verify database persistence
 - [ ] Test with real users
+- [ ] Validate the Hindi-to-English demo with Hindi feedback
 - [ ] Document limitations
 - [ ] Complete README
 - [ ] Publish GitHub repository
@@ -88,7 +97,8 @@
 
 ## P2 — Optional improvements
 - [ ] Public HTTPS deployment
-- [ ] Additional language pairs
+- [ ] Secondary Marathi support
+- [ ] Future Tamil support and additional language pairs
 - [ ] Experimental pronunciation feedback
 - [ ] Improved text-to-speech
 
@@ -96,3 +106,54 @@
 
 Update after every implementation task.
 Record actual test results and remaining blockers.
+
+### 2026-11-28 — M0 audit
+
+- Reviewed the complete tracked source and documented the architecture, HTTP surface and gaps in [PROJECT_STATUS.md](PROJECT_STATUS.md).
+- Verified that the Gemini example uses a placeholder and that Git ignores the local dotenv and SQLite files.
+- Verified that Compose resolves with no dotenv or key and maps the isolated data directory to `/data`. A synthetic SQLite row survived initialization in two separate Python processes. The isolated Compose startup attempt was blocked by denied Docker socket access even outside the filesystem sandbox, so application startup without credentials and persistence across a container restart remain unchecked.
+- Verified frontend health, missing-key and fetch-failure behavior with stubbed browser APIs. Verified standalone host FFmpeg conversion with synthetic WebM audio. The recording, upload and Gemini pipeline are absent, so M1 remains unchecked.
+- Updated language requirements for Hindi-to-English development and demonstration with Hindi feedback. Source review found no Tamil-to-Hindi pair assumption. This documentation change leaves milestone verification status as recorded.
+
+### 2026-11-28 — M1 implementation
+
+- Added consent-gated recording, a live timer, audio upload and independent
+  native, target and feedback language settings to the existing home screen.
+- Added bounded audio validation, in-memory FFmpeg conversion, Gemini
+  analysis and strict response validation. Seven ASGI integration tests
+  passed with host FFmpeg and simulated Gemini responses, including the
+  missing-key home screen and sanitized provider errors.
+- Compose configuration validated with no dotenv or exported Gemini
+  settings. The agent's Docker socket check returned permission denied.
+  The canonical checkout and manual Docker checks are documented in
+  [PROJECT_STATUS.md](PROJECT_STATUS.md).
+- A live Gemini call accepted the structured request but incorrectly
+  reported speech for digital silence. The pipeline now rejects all-zero
+  decoded audio before sending it to Gemini, with regression coverage.
+- Headless Chromium passed consent, fake microphone capture, the visible
+  timer, stop and upload, and transcript and Hindi feedback rendering.
+- The live analysis endpoint transcribed Google's public English speech
+  sample with the expected words and returned Hindi feedback.
+- At the end of M1 implementation, live microphone verification of English
+  mistakes and intentional Hinglish was still pending.
+
+### 2026-11-28 — M2 implementation
+
+- The developer's M1 microphone test preserved “Yesterday, I go college.”
+  Live intentional Hinglish verification remains open.
+- Added grammar analysis, controlled pattern IDs, a reliability gate, and
+  mistake cards with original and corrected expressions. Kept transcription
+  and analysis in one Gemini request.
+- Added browser SpeechSynthesis playback in the selected languages, repeat
+  and slow repeat, cancellation, and a text fallback for missing system
+  voices. Updated dropdown colors in light and dark themes.
+- Ten ASGI tests passed with real FFmpeg and simulated provider responses.
+  Cases cover two mistakes, clean and code-switched speech, unreliable
+  transcripts, and invalid provider output. Headless Chromium passed fake
+  microphone capture, result rendering and playback controls with simulated
+  voices. A public English speech sample passed live Gemini transcription
+  and returned Hindi feedback with zero mistakes.
+- The live microphone check for both grammar mistakes and Hindi explanations,
+  intentional Hinglish, acceptable regional English and audible device
+  playback remains pending. Compose config resolves without credentials.
+  The agent could not access the Docker socket. M3 and M4 were not started.

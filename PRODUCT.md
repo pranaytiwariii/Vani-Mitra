@@ -31,16 +31,20 @@ communication difficulties.
 
 ## Languages
 
-Intended support:
-- English
-- Hindi
-- Tamil
-- Hinglish
-- Tanglish
-- Tamil-Hindi code-switching
+| Role | Primary development and demonstration |
+| --- | --- |
+| Native language | Hindi |
+| Target language | English |
+| Feedback language | Hindi |
 
-Initial validated language pair:
-Tamil native speaker learning Hindi.
+Keep all three language settings independently configurable. Preserve
+multilingual support so the same coaching flow can serve other pairs.
+Marathi is the secondary support priority. Tamil, Tanglish and Tamil–Hindi
+code-switching remain part of the future multilingual vision.
+
+Use Hindi and English for all initial manual testing and demonstrations,
+with feedback validated in Hindi. The current evaluator cannot reliably
+validate Tamil feedback.
 
 ## Core learning modes
 
@@ -62,7 +66,7 @@ Multi-speaker conversations are future scope.
 
 1. Select a previously identified learning pattern.
 2. Generate a personalised verbal exercise.
-3. Speak instructions in the native language.
+3. Speak instructions in the configured feedback language.
 4. Record the learner's answer.
 5. Evaluate the response.
 6. Explain mistakes or acknowledge success.
@@ -76,10 +80,10 @@ Identify underlying linguistic patterns rather than
 individual sentences.
 
 Example:
-- Mera kitab -> Meri kitab
-- Mera gaadi -> Meri gaadi
+- She go to work every day → She goes to work every day
+- He play cricket on Sundays → He plays cricket on Sundays
 
-Both represent noun gender agreement.
+Both represent subject–verb agreement in the simple present.
 
 Track:
 - Pattern identifier
@@ -119,7 +123,7 @@ Reset the current mastery evidence on recurrence.
 - Start listening
 - Stop listening
 - What mistakes did I make?
-- Explain in Tamil
+- Explain in Hindi
 - Repeat slowly
 - Give me another example
 - Help me practise
@@ -129,8 +133,9 @@ Reset the current mastery evidence on recurrence.
 Handle noise, uncertain transcripts, microphone errors,
 network failures and provider rate limits.
 
-Do not penalise legitimate regional accents or
-intentional language switching.
+Respect Indian English accents and preserve intentional Hinglish
+code-switching. Distinguish grammatical mistakes from acceptable
+regional linguistic variations.
 
 Do not claim reliable phoneme-level pronunciation
 assessment without adequate validation.
