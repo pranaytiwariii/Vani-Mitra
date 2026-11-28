@@ -159,6 +159,34 @@ patterns to Improving. The live test used Hindi feedback and a temporary
 database. A provider response that fails local validation returns HTTP
 502 and leaves learning progress unchanged. M4 remains unstarted.
 
+## M4 personalised verbal practice
+
+Guided Practice ranks actual saved patterns for the currently selected target
+language and shows a recommendation reason. Learners can choose a saved
+pattern manually and generate a listen-and-repeat, rule application, or
+open-ended response exercise. Browser playback and microphone capture use
+the existing voice paths. The app cancels playback before opening the mic
+and keeps Guided Practice submissions separate from Everyday Conversation.
+
+The idempotent SQLite migration adds `practice_exercises` and
+`practice_attempts`. Both use server-generated IDs. Generation retries
+reuse the original exercise by request key. Answer retries are deduplicated
+by exercise and decoded audio digest. Completed attempts retain the verbatim
+answer and structured evaluation. Foreign keys cascade on profile deletion.
+The server verifies the anonymous owner, active memory revision and recording
+consent. Successful practice can move Identified to Practised. Practice
+cannot create spontaneous evidence or recurrence or change mastery.
+
+Live Gemini generated a Hindi listen-and-repeat exercise and returned a
+correct, grounded evaluation for synthetic English speech. The isolated
+SQLite database retained the attempt, and the Recurring state and zero
+spontaneous evidence were unchanged. Headless Chromium with a fake
+microphone and simulated Gemini verified Everyday Conversation, selection
+from progress, exercise generation, spoken instructions and feedback,
+playback cancellation before capture, and the displayed success count.
+All 29 Python tests and four playback tests passed. The demo laptop still
+needs a real microphone and audible playback check. M5 and M6 remain unstarted.
+
 ## Docker verification in the normal terminal
 
 Run the full stack from the canonical checkout.
@@ -181,7 +209,7 @@ sed 's/"8000:8000"/"127.0.0.1:18000:8000"/' docker-compose.yml > "$check_dir/doc
 (
   set -eu
   cd "$check_dir"
-  unset GEMINI_API_KEY GEMINI_MODEL
+  unset GEMINI_API_KEY GEMINI_MODEL GEMINI_TTS_ENABLED
   docker compose up --build -d
   curl --retry 10 --retry-connrefused --retry-delay 1 --fail http://localhost:18000/health
   curl --fail --silent http://localhost:18000/ | grep -F 'Start recording'
@@ -202,4 +230,4 @@ Container startup and restart checks remain pending in the agent environment.
 Compose runs one service with FFmpeg in the image and bind-mounts
 `./data` into `/data`. The app uses a server-side Gemini key and defaults
 to `gemini-3.1-flash-lite`. Compose publishes port 8000, and the current
-app has no account authentication. Personalised practice remains in M4.
+app has no account authentication. The Guided Practice API uses the anonymous learner cookie.

@@ -32,9 +32,17 @@ function showMemory(profile) {
     const item = document.createElement("li");
     const name = pattern.pattern_id.replaceAll("_", " ");
     item.textContent = `${pattern.target} · ${name} · ${pattern.state} · ${pattern.correct_uses} correct uses across ${pattern.correct_sessions} sessions`;
+    if (profile.enabled) {
+      const practice = document.createElement("button");
+      practice.type = "button";
+      practice.textContent = "Practice";
+      practice.addEventListener("click", () => choosePracticePattern(pattern));
+      item.append(" ", practice);
+    }
     memoryPatterns.append(item);
   }
   setMemoryRecording(memoryRecording);
+  refreshPracticePatterns();
 }
 
 async function refreshMemory() {

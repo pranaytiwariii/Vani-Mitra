@@ -9,12 +9,15 @@ const status = document.getElementById("status");
 const formats = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"];
 const maxBytes = 8 * 1024 * 1024;
 let activeRecorder;
+let activeButton;
 
 function setBusy(busy) {
+  window.recordingBusy = busy;
   mic.disabled = busy || !consent.checked;
   consent.disabled = busy;
   languages.disabled = busy;
   setMemoryRecording(busy);
+  setPracticeControls();
 }
 
 async function upload(audio, settings) {
@@ -47,30 +50,41 @@ async function upload(audio, settings) {
 }
 
 consent.addEventListener("change", () => setBusy(false));
-mic.addEventListener("click", async () => {
-  if (activeRecorder) {
-    mic.disabled = true;
-    if (activeRecorder.state !== "inactive") activeRecorder.stop();
-    return;
-  }
-  if (!consent.checked) return;
-  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-    hint.textContent = "Microphone recording requires localhost or HTTPS and a browser with MediaRecorder.";
-    return;
-  }
-  const mimeType = formats.find(format => MediaRecorder.isTypeSupported(format));
-  if (!mimeType) {
-    hint.textContent = "This browser has no supported recording format. Try another browser.";
-    return;
-  }
+mic.addEventListener("click", () => captureAnswer({
+  button: mic, indicator: timer, message: hint, idleLabel: "Start recording",
+  prepare: clearAnalysis, submit: audio => upload(audio, currentLanguages()),
+}));
+
+function currentLanguages() {
   const settings = new URLSearchParams();
   for (const select of languages.querySelectorAll("select")) {
     settings.set(select.name, select.value);
   }
+  return settings;
+}
 
+async function captureAnswer({button, indicator, message, idleLabel, prepare, submit}) {
+  if (activeRecorder) {
+    if (button !== activeButton) return;
+    button.disabled = true;
+    if (activeRecorder.state !== "inactive") activeRecorder.stop();
+    return;
+  }
+  if (!consent.checked || window.recordingBusy) return;
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+    message.textContent = "Microphone recording requires localhost or HTTPS and a browser with MediaRecorder.";
+    return;
+  }
+  const mimeType = formats.find(format => MediaRecorder.isTypeSupported(format));
+  if (!mimeType) {
+    message.textContent = "This browser has no supported recording format. Try another browser.";
+    return;
+  }
   setBusy(true);
-  clearAnalysis();
-  hint.textContent = "Waiting for microphone access…";
+  stopPlayback();
+  playbackState("");
+  prepare();
+  message.textContent = "Waiting for microphone access…";
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({audio: true, video: false});
@@ -86,8 +100,9 @@ mic.addEventListener("click", async () => {
       clearTimeout(deadline);
       stream.getTracks().forEach(track => track.stop());
       activeRecorder = undefined;
-      timer.hidden = true;
-      mic.textContent = "Start recording";
+      activeButton = undefined;
+      indicator.hidden = true;
+      button.textContent = idleLabel;
     }
 
     recorder.addEventListener("dataavailable", event => {
@@ -106,25 +121,29 @@ mic.addEventListener("click", async () => {
     recorder.addEventListener("stop", async () => {
       release();
       setBusy(true);
-      if (failure) {
-        hint.textContent = failure;
-      } else {
-        await upload(new Blob(chunks, {type: recorder.mimeType || mimeType}), settings);
+      try {
+        if (failure || !bytes) {
+          message.textContent = failure || "No audio was captured. Try again.";
+        } else {
+          await submit(new Blob(chunks, {type: recorder.mimeType || mimeType}));
+        }
+      } finally {
+        setBusy(false);
       }
-      setBusy(false);
     });
 
     recorder.start(250);
     activeRecorder = recorder;
+    activeButton = button;
     const started = performance.now();
-    timer.textContent = "Recording · 0:00";
-    timer.hidden = false;
-    mic.textContent = "Stop recording";
-    mic.disabled = false;
-    hint.textContent = "Speak naturally, then stop to send your recording.";
+    indicator.textContent = "Recording · 0:00";
+    indicator.hidden = false;
+    button.textContent = "Stop recording";
+    button.disabled = false;
+    message.textContent = "Speak, then stop to submit the recording.";
     interval = setInterval(() => {
       const seconds = Math.min(60, Math.floor((performance.now() - started) / 1000));
-      timer.textContent = `Recording · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+      indicator.textContent = `Recording · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
     }, 250);
     // Leave time for encoder padding under the server's 60-second decoded limit.
     deadline = setTimeout(() => {
@@ -132,12 +151,12 @@ mic.addEventListener("click", async () => {
     }, 59500);
   } catch (error) {
     stream?.getTracks().forEach(track => track.stop());
-    hint.textContent = error.name === "NotAllowedError"
+    message.textContent = error.name === "NotAllowedError"
       ? "Microphone permission was denied. Allow access in your browser and try again."
       : "Could not start the microphone. Check that it is connected and available.";
     setBusy(false);
   }
-});
+}
 
 fetch("/health")
   .then(response => {

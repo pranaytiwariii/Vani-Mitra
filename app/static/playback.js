@@ -248,6 +248,9 @@ async function startPlayback(source, rate, fallbackReason) {
 }
 
 function speakFeedback(text, language) {
+  if (window.recordingBusy) return;
+  const controls = document.getElementById("playback");
+  controls.hidden = false;
   if (selection?.url) {
     audioPlayer.removeAttribute("src");
     URL.revokeObjectURL(selection.url);
@@ -260,8 +263,8 @@ function speakFeedback(text, language) {
 }
 
 repeat.addEventListener("click", () => {
-  if (selection) startPlayback(selection.source, 1);
+  if (selection && !window.recordingBusy) startPlayback(selection.source, 1);
 });
 repeatSlowly.addEventListener("click", () => {
-  if (selection) startPlayback(selection.source, 0.75);
+  if (selection && !window.recordingBusy) startPlayback(selection.source, 0.75);
 });

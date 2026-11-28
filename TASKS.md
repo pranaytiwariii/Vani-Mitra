@@ -53,13 +53,13 @@ initial manual testing and demonstrations.
 - [x] Unit tests for memory transitions
 
 ### M4: Personalised practice
-- [ ] Select recurring learning pattern
-- [ ] Generate relevant exercise
-- [ ] Speak exercise instructions in the configured feedback language
-- [ ] Record learner response
-- [ ] Evaluate answer
-- [ ] Save practice results
-- [ ] Generate a different example
+- [x] Select recurring learning pattern
+- [x] Generate relevant exercise
+- [x] Speak exercise instructions in the configured feedback language
+- [x] Record learner response
+- [x] Evaluate answer
+- [x] Save practice results
+- [x] Generate a different example
 
 ## P1 — Experience and presentation
 
@@ -206,3 +206,22 @@ Record actual test results and remaining blockers.
   Compose configuration validated without credentials. Container startup
   could not be checked because the Docker socket denied access.
 - M4 remains unstarted.
+
+
+### 2026-11-28 — M4 personalised verbal practice
+
+- Added recommendations from saved patterns, all three Gemini exercise
+  types, a separate verbatim practice evaluation flow, and the shared
+  microphone and playback controls in Guided Practice.
+- Added idempotent exercise and attempt tables. All 29 Python tests and four
+  playback tests passed. The tests cover
+  recommendation order, alternative answers, incorrect and partial
+  answers, unrelated speech, unclear audio, deduplication, ownership,
+  consent, deletion, and spontaneous mastery isolation.
+- Live Gemini generated Hindi instructions and evaluated synthetic English
+  speech. Headless Chromium verified selection from progress, both microphone
+  modes, playback cancellation, evaluation and practice counts. Real-device
+  microphone and speaker verification remains pending.
+- Compose configuration validated without credentials. The agent Docker
+  socket denied access, so container startup and restart remain unverified.
+  M5 and M6 remain unstarted.

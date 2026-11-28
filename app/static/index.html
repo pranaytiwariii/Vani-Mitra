@@ -56,9 +56,9 @@
   #mic:disabled { opacity: .6; cursor: default; }
   #languages { display: grid; gap: .5rem; }
   #languages label { display: flex; justify-content: space-between; gap: 1rem; }
-  #languages select, #languages option { background-color: var(--control); color: var(--ink); }
+  #languages select, #languages option, #guided-practice select, #guided-practice option { background-color: var(--control); color: var(--ink); }
   #languages select { font: inherit; border: 1px solid var(--line); border-radius: .3rem; padding: .15rem .4rem; }
-  #timer { color: var(--warn); font-weight: 600; }
+  #timer, #practice-timer { color: var(--warn); font-weight: 600; }
   #transcript, #corrected, .mistake { white-space: pre-wrap; overflow-wrap: anywhere; }
   .panel > :not(:first-child) h2 { margin-top: 1rem; }
   .mistake { border: 1px solid var(--line); border-radius: .5rem; padding: .75rem; margin-top: .75rem; }
@@ -96,8 +96,9 @@
     <label>Target language <select name="target"><option>Hindi</option><option selected>English</option><option>Marathi</option></select></label>
     <label>Feedback language <select name="feedback"><option selected>Hindi</option><option>English</option><option>Marathi</option></select></label>
   </fieldset>
-  <section class="stage" aria-label="Voice input">
-    <label><input id="consent" type="checkbox"> I agree to record only my voice and send it to Gemini for analysis.</label>
+  <p><label><input id="consent" type="checkbox"> I agree to record only my voice and send it to Gemini for analysis and practice feedback.</label></p>
+  <section class="stage" aria-label="Everyday Conversation">
+    <h2>Everyday Conversation</h2>
     <button id="mic" type="button" disabled>Start recording</button>
     <span id="timer" hidden>Recording · 0:00</span>
     <p id="hint" role="status">Allow microphone access when prompted. Recordings stop after 60 seconds.</p>
@@ -126,17 +127,54 @@
       <h2>Optional naturalness suggestions</h2>
       <ul id="suggestions"></ul>
     </div>
+  </section>
+
+  <section class="panel playback" id="guided-practice" aria-labelledby="practice-title">
+    <h2 id="practice-title">Guided Practice</h2>
+    <p>Successful practice reinforces a rule. Mastery requires correct use in Everyday Conversation.</p>
+    <p id="practice-status" role="status"></p>
+    <label>Pattern <select id="practice-pattern" disabled></select></label>
+    <p id="practice-reason"></p>
+    <label>Exercise type <select id="practice-type">
+      <option value="guided_verbal_response">Guided verbal response</option>
+      <option value="apply_the_rule">Apply the rule</option>
+      <option value="listen_and_repeat">Listen and repeat</option>
+    </select></label>
+    <button id="practice-generate" type="button" disabled>Generate exercise</button>
+    <div id="practice-exercise" hidden>
+      <h3 id="practice-objective"></h3>
+      <p id="practice-instructions"></p>
+      <p id="practice-prompt"></p>
+      <button id="practice-listen" class="listen" type="button">Listen to exercise</button>
+      <p id="practice-example"></p>
+      <button id="practice-listen-example" class="listen" type="button" hidden>Listen to example</button>
+      <p><button id="practice-mic" type="button" disabled>Record answer</button> <span id="practice-timer" hidden>Recording · 0:00</span></p>
+    </div>
+    <div id="practice-result" hidden>
+      <h3 id="practice-outcome"></h3>
+      <h4>Original answer</h4>
+      <p id="practice-transcript" dir="auto"></p>
+      <blockquote id="practice-evidence" hidden></blockquote>
+      <p id="practice-explanation"></p>
+      <div id="practice-corrected-section" hidden>
+        <h4>Corrected expression</h4>
+        <p id="practice-correction"></p>
+      </div>
+      <p id="practice-feedback"></p>
+      <button id="practice-listen-feedback" class="listen" type="button">Listen to practice feedback</button>
+    </div>
+  </section>
+
     <div id="playback" class="playback" hidden>
       <button id="repeat" type="button" disabled>Repeat</button>
       <button id="repeat-slowly" type="button" disabled>Repeat slowly</button>
       <p id="playback-status" role="status"></p>
       <audio id="playback-audio" controls hidden></audio>
     </div>
-  </section>
-
   <details class="playback">
     <summary>Learning memory</summary>
-    <p><label><input id="memory-enabled" type="checkbox" disabled> Save learning progress on this browser</label></p>
+    <p><label><input id="memory-enabled" type="checkbox" disabled> Enable personalised learning memory</label></p>
+    <p>Progress is stored on the server and linked to the current browser profile.</p>
     <p id="memory-status" role="status"></p>
     <ul id="memory-patterns"></ul>
     <button id="delete-memory" type="button" disabled>Delete learning data</button>
@@ -155,6 +193,7 @@
 <script src="/static/playback.js" defer></script>
 <script src="/static/feedback.js" defer></script>
 <script src="/static/memory.js" defer></script>
+<script src="/static/practice.js" defer></script>
 <script src="/static/voice.js" defer></script>
 </body>
 </html>

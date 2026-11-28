@@ -132,7 +132,7 @@ class Memory:
                 raise HTTPException(409, "Learning memory is disabled.")
         return session
 
-    def claim(self, learner, session, target, digest):
+    def claim(self, learner, session, target, digest, mode=None):
         now = int(time.time())
         claim = uuid4().hex
         with self.connect(write=True) as db:
@@ -151,10 +151,10 @@ class Memory:
             try:
                 updated = db.execute("""
                     UPDATE learning_sessions SET target=?, digest=?, claim=?, claimed_at=?
-                    WHERE id=? AND learner=? AND completed IS NULL AND revision=(
+                    WHERE id=? AND learner=? AND completed IS NULL AND (? IS NULL OR mode=?) AND revision=(
                         SELECT revision FROM learners WHERE id=? AND enabled=1
                     )
-                """, (target, digest, claim, now, session, learner, learner))
+                """, (target, digest, claim, now, session, learner, mode, mode, learner))
             except sqlite3.IntegrityError:
                 raise HTTPException(409, "This recording was already analysed for this target language.") from None
             if not updated.rowcount:
@@ -190,6 +190,14 @@ class Memory:
                 self.record_patterns(db, learner, session, row, analysis, historical_patterns, now)
         return True
 
+    @staticmethod
+    def record_practice(db, learner, target, pattern, successful):
+        db.execute("""
+            UPDATE learning_patterns SET practice_attempts=practice_attempts+1,
+                state=CASE WHEN ? AND state='identified' THEN 'practised' ELSE state END
+            WHERE learner=? AND target=? AND pattern=?
+        """, (successful, learner, target, pattern))
+
     def record_patterns(self, db, learner, session, row, analysis, historical_patterns, now):
         patterns = {}
         for mistake in analysis.mistakes:
@@ -197,12 +205,10 @@ class Memory:
                 " ".join(words(mistake.original_expression))
             ] = mistake
         if row["mode"] == "practice":
-            for pattern in set(patterns) | {use.pattern_id.value for use in getattr(analysis, "correct_uses", [])}:
-                db.execute("""
-                    UPDATE learning_patterns SET practice_attempts=practice_attempts+1,
-                        state=CASE WHEN state='identified' THEN 'practised' ELSE state END
-                    WHERE learner=? AND target=? AND pattern=?
-                """, (learner, row["target"], pattern))
+            correct = {use.pattern_id.value for use in getattr(analysis, "correct_uses", [])
+                       if use.confident and list(distinct_evidence(analysis.transcript, [use.expression]))}
+            for pattern in set(patterns) | correct:
+                self.record_practice(db, learner, row["target"], pattern, pattern in correct and pattern not in patterns)
             return
 
         for pattern, mistakes in patterns.items():

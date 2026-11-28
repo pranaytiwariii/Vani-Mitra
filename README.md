@@ -95,7 +95,7 @@ regional English.
 
 ## M3 learning memory
 
-Open **Learning memory** and enable **Save learning progress on this browser**
+Open **Learning memory** and enable **Enable personalised learning memory**
 to track spontaneous recordings. The app uses an anonymous browser token.
 Disabling memory pauses new tracking and leaves previous progress available
 for viewing or deletion. **Delete learning data** removes the associated
@@ -117,11 +117,79 @@ cookie's profile. The analysis request may include up to five previously
 observed pattern IDs for the selected target language. It sends no previous
 transcripts or stored examples.
 
+## M4 personalised verbal practice
+
+1. Enable **Personalised learning memory**, consent to recording, and use
+   **Everyday Conversation** with Hindi native and feedback settings and
+   English as the target. Say “Yesterday I go college.” Repeat the mistake
+   in a separate recording if you want to verify the Recurring recommendation.
+2. In **Guided Practice**, select the recommended pattern or click **Practice**
+   next to a pattern in Learning memory. Choose **Listen and repeat**,
+   **Apply the rule**, or **Guided verbal response**. Generate an exercise,
+   listen to the instructions or example, and try **Repeat slowly**.
+3. Record a relevant English answer. Check the verbatim transcript, outcome,
+   Hindi explanation, and optional correction. Compare a valid alternative,
+   a partly correct answer, an incorrect answer, and an off-topic answer.
+   A quiet or unclear recording should ask for a clearer take.
+4. Retry the same exercise, then generate another one. Verify that a correct
+   attempt increments the success count and that spontaneous evidence remains
+   unchanged. Disable memory to stop new practice. **Delete learning data**
+   removes saved exercises and practice history as well as M3 progress.
+
+Recommendations rank Recurring, Identified, Practised, then Improving for the
+selected target language. Ties consider unsatisfactory attempts, recurrence,
+last observation, and mistake frequency. Mastered patterns are available for
+manual selection. A correct response can move Identified to Practised.
+Guided answers leave Improving, Mastered and spontaneous recurrence unchanged.
+
+### Practice API
+
+| Method and path | Request and response |
+| --- | --- |
+| `GET /api/practice/recommendations?target=English` | Returns the anonymous browser profile's saved patterns, recommended reason, and practice counts. |
+| `POST /api/practice/exercises` | JSON with `pattern_id`, `exercise_type`, `native`, `target`, and `feedback`, plus an `Idempotency-Key` UUID header. Returns a server-generated `exercise_id`, settings, instructions, prompt, objective, criteria, and optional example. |
+| `POST /api/practice/exercises/{exercise_id}/attempts` | Raw audio in the same formats as Everyday Conversation and `X-Recording-Consent: true`. Returns the original transcript, reliability, outcome, correctness flag, supporting expression, explanation, optional correction, and feedback. |
+| `GET /api/practice/history` | Returns up to 30 recent completed attempts for the current browser profile, with attempt and exercise IDs, pattern, target, type, evaluation, and timestamp. |
+
+Evaluation outcomes are `correct`, `partially_correct`, `incorrect`, and
+`insufficient_evidence`. A successful alternative must answer the exercise
+and demonstrate the selected rule. The server validates the outcome and checks
+that evidence occurs in the original transcript. It skips Gemini evaluation
+for decoded digital silence. Exercise-generation retries with the same key
+reuse the result. Resending the same decoded audio to an exercise reuses its
+completed evaluation. Duplicate requests still in progress return HTTP 409.
+
+SQLite adds `practice_exercises` and `practice_attempts` on startup using
+idempotent migrations. The data is linked to the anonymous learner, with
+deletion cascading to exercises and attempts. Practice retains the answer
+transcript and structured evaluation when memory is enabled and recording was
+consented to. Raw audio is processed in memory. A new exercise uses one Gemini
+request and sees only the selected rule, language settings, and up to five
+recent generated prompts or model sentences for that pattern. Each new,
+audible answer uses one evaluation request.
+
+### Docker verification
+
+```sh
+cd ~/Projects/vaani-coach
+docker compose up --build -d
+curl --fail http://localhost:8000/health
+curl --fail http://localhost:8000/api/practice/recommendations
+```
+
+The recommendation endpoint returns an empty list for a fresh browser profile.
+Use the isolated startup and persistence commands in
+[PROJECT_STATUS.md](PROJECT_STATUS.md) to verify a run without credentials and
+avoid changing your existing database. With a key configured, complete the
+microphone checklist above. Browser and Gemini behavior can vary on unclear
+audio, so verify real microphone input and audible playback on the demo device.
+
 ## Data
 
 Record your voice only. Stopping a recording sends it to the backend and then
 to Gemini for transcription and language feedback. The app processes
 audio in memory. SQLite lives at `./data/app.db` (mounted at `/data`), and
-opt-in memory stores pattern counters, selected expressions and corrections,
-deduplicated evidence, and session metadata. It does not store complete
-recordings, transcripts, or feedback.
+opt-in memory stores pattern counters, selected expressions, deduplicated
+evidence, and session metadata. Everyday Conversation keeps only selected
+expressions. Guided Practice stores the answer transcript and evaluation.
+Neither flow stores raw recordings.
