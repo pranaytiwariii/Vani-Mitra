@@ -64,14 +64,14 @@ initial manual testing and demonstrations.
 ## P1 — Experience and presentation
 
 ### M5: Application interface
-- [ ] Onboarding
-- [ ] Home with learning mode selection
-- [ ] Listening screen
-- [ ] Feedback and practice screen
-- [ ] Progress dashboard
-- [ ] Mobile responsiveness
-- [ ] Loading and error states
-- [ ] Consent and deletion controls
+- [x] Onboarding
+- [x] Home with learning mode selection
+- [x] Listening screen
+- [x] Feedback and practice screen
+- [x] Progress dashboard
+- [x] Mobile responsiveness
+- [x] Loading and error states
+- [x] Consent and deletion controls
 
 ### M6: Voice commands
 - [ ] Voice-based onboarding
@@ -225,3 +225,22 @@ Record actual test results and remaining blockers.
 - Compose configuration validated without credentials. The agent Docker
   socket denied access, so container startup and restart remain unverified.
   M5 and M6 remain unstarted.
+
+
+### 2026-11-29 — M5 application experience
+
+- Organised the existing app into seven screens with mobile bottom navigation
+  and a desktop header. Added onboarding language preferences, opt-in memory,
+  real progress summaries, and Settings diagnostics.
+- Added cancellation, an analyser-driven microphone display, an audio preview
+  and an explicit send action to the shared capture flow. Feedback shows
+  stored pattern information and separates optional wording suggestions.
+  The backend and mastery rules were unchanged.
+- Passed all 29 Python tests and four playback tests. Chromium verified the
+  flow and layout at 360, 390, 768 and 1440 px, including light and dark
+  contrast, reduced motion, keyboard focus, and the missing-credentials
+  state. Captured and reviewed mobile and desktop
+  [screenshots](docs/screenshots/README.md) with isolated synthetic data.
+- Compose configuration resolved without credentials. The agent could not
+  access the Docker socket to verify container startup. Physical microphone,
+  speaker and assistive-technology checks remain open. M6 and M7 were not started.

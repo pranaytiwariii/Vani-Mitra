@@ -187,6 +187,34 @@ playback cancellation before capture, and the displayed success count.
 All 29 Python tests and four playback tests passed. The demo laptop still
 needs a real microphone and audible playback check. M5 and M6 remain unstarted.
 
+## M5 application experience
+
+The existing single-page frontend now presents Onboarding, Home, Everyday
+Speaking, Analysis and Feedback, Guided Practice, Learning Progress, and
+Settings. `app/static/app.js` handles hash navigation and browser-local language
+preferences. `index.html` and `styles.css` provide responsive navigation,
+the light and dark themes, focus indicators, and reduced-motion styling.
+The generated Home illustration is documented with the
+[screenshot index](docs/screenshots/README.md).
+
+The recording and practice scripts share consent, microphone capture, a
+Web Audio analyser, cancellation and in-memory audio previews. The app
+blocks navigation during capture and preserves staged previews when
+switching screens. Feedback distinguishes optional wording from actual
+mistakes and displays stored recurrence information. Home and Progress
+read the existing memory and recommendation APIs. The backend, API
+contracts, SQLite schema and mastery logic were unchanged.
+
+Verification passed for the 29 Python tests, four playback tests, and the
+headless Chromium regression in `tests/browser_m5.py`. Chromium verified
+screen navigation, local preference persistence, microphone activity and
+preview audio, cancellation, feedback, Guided Practice, progress, and a
+simulated provider rate limit. It checked 360, 390, 768 and 1440 px layouts,
+keyboard focus, dropdown contrast in both themes, reduced motion, and
+startup without credentials. The screenshot fixtures use isolated
+synthetic data. Actual device audio, assistive technology and Docker
+container startup remain to be checked. M6 and M7 remain unstarted.
+
 ## Docker verification in the normal terminal
 
 Run the full stack from the canonical checkout.

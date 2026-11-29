@@ -3,118 +3,97 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vaani Coach</title>
-<style>
-  :root {
-    color-scheme: light;
-    --paper: #f2f5f4;
-    --control: #fff;
-    --ink: #14272b;
-    --muted: #5b6e72;
-    --line: #d3dcdb;
-    --teal: #0b5d5b;
-    --marigold: #f2a900;
-    --warn: #9a3412;
-    --warn-bg: #fdecdc;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      color-scheme: dark;
-      --paper: #0f1d20;
-      --control: #18292d;
-      --ink: #e6efee;
-      --muted: #93a8ab;
-      --line: #25393d;
-      --teal: #5fc4bf;
-      --warn: #f6b27a;
-      --warn-bg: #3a2616;
-    }
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    min-height: 100vh;
-    background: var(--paper);
-    color: var(--ink);
-    font-family: "Noto Sans", "Noto Sans Devanagari", "Noto Sans Tamil", system-ui, sans-serif;
-    line-height: 1.55;
-    display: flex;
-    justify-content: center;
-  }
-  main { width: 100%; max-width: 30rem; padding: 2rem 1.25rem 3rem; }
-  h1 { font-size: 1.6rem; margin: 0 0 .25rem; letter-spacing: -.01em; }
-  .sub { margin: 0 0 2rem; color: var(--muted); }
-  .stage { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 1.5rem 0 2rem; }
-  #mic {
-    width: 7.5rem; height: 7.5rem; border-radius: 50%;
-    border: 0; background: var(--marigold); color: #1b1300;
-    font: inherit; font-weight: 600; cursor: pointer;
-    transition: transform .12s ease;
-  }
-  #mic:active { transform: scale(.96); }
-  #mic:focus-visible { outline: 3px solid var(--teal); outline-offset: 4px; }
-  #mic:disabled { opacity: .6; cursor: default; }
-  #languages { display: grid; gap: .5rem; }
-  #languages label { display: flex; justify-content: space-between; gap: 1rem; }
-  #languages select, #languages option, #guided-practice select, #guided-practice option { background-color: var(--control); color: var(--ink); }
-  #languages select { font: inherit; border: 1px solid var(--line); border-radius: .3rem; padding: .15rem .4rem; }
-  #timer, #practice-timer { color: var(--warn); font-weight: 600; }
-  #transcript, #corrected, .mistake { white-space: pre-wrap; overflow-wrap: anywhere; }
-  .panel > :not(:first-child) h2 { margin-top: 1rem; }
-  .mistake { border: 1px solid var(--line); border-radius: .5rem; padding: .75rem; margin-top: .75rem; }
-  .mistake p, .mistake h3 { margin: 0 0 .5rem; }
-  .mistake h3 { font-size: 1rem; }
-  .original-expression { color: var(--warn); }
-  .corrected-expression { color: var(--teal); font-weight: 650; }
-  .playback { margin-top: .75rem; }
-  .playback button, .listen { font: inherit; color: var(--ink); background: var(--control); border: 1px solid var(--line); border-radius: .35rem; padding: .25rem .55rem; }
-  #playback-audio { width: 100%; margin-top: .5rem; }
-  #diagnostic-output { white-space: pre-wrap; overflow-wrap: anywhere; }
-  #playback-status { margin: .5rem 0 0; color: var(--muted); }
-  #hint { margin: 0; color: var(--muted); font-size: .95rem; text-align: center; }
-  .panel {
-    border: 1px solid var(--line); border-radius: .75rem;
-    padding: 1rem 1.1rem; min-height: 6rem;
-  }
-  .panel h2 { font-size: .95rem; margin: 0 0 .5rem; font-weight: 600; }
-  #result { margin: 0; color: var(--muted); white-space: pre-wrap; }
-  #notice {
-    display: none; margin-top: 1rem; padding: .75rem 1rem;
-    background: var(--warn-bg); color: var(--warn); border-radius: .5rem; font-size: .9rem;
-  }
-  footer { margin-top: 1.5rem; font-size: .8rem; color: var(--muted); }
-</style>
+<meta name="theme-color" content="#f7f6ef">
+<title>VoiceMitra</title>
+<link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
-<main>
-  <h1>Vaani Coach</h1>
-  <p class="sub">Speak. Get corrected. Practise what you actually get wrong.</p>
+<svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-3 0h6"/></symbol><symbol id="i-practice" viewBox="0 0 24 24"><path d="M4 13v-2a8 8 0 0 1 16 0v2m-16 0h3a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zm16 0h-3a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z"/></symbol><symbol id="i-progress" viewBox="0 0 24 24"><path d="M4 20h16M7 16v-4m5 4V8m5 8V4"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m9 4 1-2h4l1 2 2 1 2-.2 2 3.5-1.3 1.6v2.2l1.3 1.6-2 3.5-2-.2-2 1-1 2h-4l-1-2-2-1-2 .2-2-3.5 1.3-1.6V10L3 8.4l2-3.5 2 .2z" transform="translate(0 1)"/></symbol><symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 11v2m4-5v8m5-13v18m5-13v8m4-5v2"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol></svg>
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="header">
+  <div class="header-inner">
+    <a class="brand" href="#home"><span class="brand-icon"><svg aria-hidden="true" focusable="false"><use href="#i-wave"/></svg></span>Voice<span>Mitra</span></a>
+    <nav aria-label="Main navigation"><a href="#home" data-screen-link="home"><svg aria-hidden="true" focusable="false"><use href="#i-home"/></svg><span>Home</span></a><a href="#speaking" data-screen-link="speaking"><svg aria-hidden="true" focusable="false"><use href="#i-mic"/></svg><span>Speak</span></a><a href="#practice" data-screen-link="practice"><svg aria-hidden="true" focusable="false"><use href="#i-practice"/></svg><span>Practice</span></a><a href="#progress" data-screen-link="progress"><svg aria-hidden="true" focusable="false"><use href="#i-progress"/></svg><span>Progress</span></a><a href="#settings" data-screen-link="settings"><svg aria-hidden="true" focusable="false"><use href="#i-settings"/></svg><span>Settings</span></a></nav>
+    <span id="language-route" class="language-route" aria-label="Native and target languages">Hindi → English</span>
+  </div>
+</header>
 
-  <fieldset id="languages">
-    <legend>Languages</legend>
-    <label>Native language <select name="native"><option selected>Hindi</option><option>English</option><option>Marathi</option></select></label>
-    <label>Target language <select name="target"><option>Hindi</option><option selected>English</option><option>Marathi</option></select></label>
-    <label>Feedback language <select name="feedback"><option selected>Hindi</option><option>English</option><option>Marathi</option></select></label>
-  </fieldset>
-  <p><label><input id="consent" type="checkbox"> I agree to record only my voice and send it to Gemini for analysis and practice feedback.</label></p>
-  <section class="stage" aria-label="Everyday Conversation">
-    <h2>Everyday Conversation</h2>
-    <button id="mic" type="button" disabled>Start recording</button>
-    <span id="timer" hidden>Recording · 0:00</span>
-    <p id="hint" role="status">Allow microphone access when prompted. Recordings stop after 60 seconds.</p>
+<main id="main-content" tabindex="-1">
+  <p id="navigation-status" class="service-alert" role="status"></p>
+  <section class="screen onboarding" id="onboarding" aria-labelledby="onboarding-title">
+    <div class="onboarding-intro">
+      <p class="eyebrow">Welcome to VoiceMitra</p>
+      <h1 id="onboarding-title" tabindex="-1">Find your voice.</h1>
+      <p>Practise everyday speaking and get feedback in a language you know.</p>
+      <img class="onboarding-art" src="/static/voice-hero.webp" alt="" width="600" height="450">
+    </div>
+    <form id="onboarding-form" class="card settings-stack">
+      <h2>Make it yours</h2>
+      <div id="onboarding-preferences"></div>
+      <button class="primary" type="submit">Continue <svg aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></button>
+    </form>
   </section>
 
-  <section class="panel" aria-label="Analysis">
-    <div>
+  <section class="screen" id="home" aria-labelledby="home-title" hidden>
+    <div class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Your speaking coach</p>
+        <h1 id="home-title" tabindex="-1">Speak a little.<br>Grow a lot.</h1>
+        <p>Talk about your day, hear helpful feedback, and practise what you actually find tricky.</p>
+        <a class="button hero-button" href="#speaking"><svg aria-hidden="true" focusable="false"><use href="#i-mic"/></svg> Start speaking <svg aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a>
+      </div>
+      <img class="hero-art" src="/static/voice-hero.webp" alt="" width="600" height="450" fetchpriority="high">
+    </div>
+    <div class="section-heading"><h2>Keep learning</h2></div>
+    <div class="home-grid">
+      <article class="card home-card">
+        <span class="feature-icon"><svg aria-hidden="true" focusable="false"><use href="#i-practice"/></svg></span>
+        <div><h3>Guided Practice</h3><p id="home-recommendation">Build a speaking habit, one exercise at a time.</p></div>
+        <a class="arrow-link" href="#practice" aria-label="Open Guided Practice"><svg aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a>
+      </article>
+      <article class="card home-card">
+        <span class="feature-icon warm"><svg aria-hidden="true" focusable="false"><use href="#i-progress"/></svg></span>
+        <div><h3>Learning Progress</h3><p id="home-progress">Your saved progress will appear here.</p></div>
+        <a class="arrow-link" href="#progress" aria-label="Open Learning Progress"><svg aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a>
+      </article>
+    </div>
+  </section>
+
+  <section class="screen focused" id="speaking" aria-labelledby="speaking-title" hidden>
+    <div class="screen-heading"><p class="eyebrow">Speak freely</p><h1 id="speaking-title" tabindex="-1">Everyday Speaking</h1><p>Talk about something from your day. A short, natural answer is enough.</p></div>
+    <p class="service-alert" data-service-message hidden role="status"></p>
+    <div class="card recorder">
+      <div class="activity" id="speaking-activity" aria-hidden="true"></div>
+      <button id="mic" class="mic-button" type="button" disabled><svg aria-hidden="true" focusable="false"><use href="#i-mic"/></svg><span>Start recording</span></button>
+      <p id="timer" class="recording-label" role="timer" hidden>Recording · 0:00</p>
+      <p id="hint" class="message" role="status">Allow microphone access when prompted. Up to 60 seconds per recording.</p>
+      <button id="speaking-cancel" type="button" class="quiet" hidden>Cancel recording</button>
+      <div id="speaking-consent"></div>
+      <div class="preview" id="speaking-preview" hidden>
+        <h2>Review your recording</h2><audio controls preload="metadata" aria-label="Your recording preview"></audio>
+        <div class="actions"><button class="primary" type="button" data-send>Get feedback <svg aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></button><button type="button" data-discard>Discard</button></div>
+      </div>
+      <a id="last-analysis" href="#feedback" hidden>View your last feedback <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+
+  <section class="screen" id="feedback" aria-labelledby="feedback-title" hidden>
+    <div class="screen-heading"><p class="eyebrow">Everyday Speaking</p><h1 id="feedback-title" tabindex="-1">Your speaking feedback</h1></div>
+    <div class="card empty" id="analysis-empty"><h2>Ready when you are</h2><p>Record and submit your speech to see the transcript and feedback.</p><a class="button primary" href="#speaking">Start speaking</a></div>
+    <div id="analysis-content" class="stack" hidden>
+      <div id="analysis-summary" class="analysis-summary" role="status"></div>
+      <div class="transcript-grid">
+    <div class="card transcript-card">
       <h2>Original transcript</h2>
       <p id="transcript" dir="auto">Your words will appear here after recording.</p>
     </div>
-    <div id="correction" hidden>
+    <div class="card transcript-card correction" id="correction" hidden>
       <h2>Corrected sentence</h2>
       <p id="corrected" dir="auto"></p>
       <button id="listen-correction" class="listen" type="button">Listen to correction</button>
     </div>
-    <div>
+      </div>
+    <div class="card coach-note">
       <h2>Communication feedback</h2>
       <p id="result" dir="auto" aria-live="polite"></p>
       <button id="listen-feedback" class="listen" type="button" hidden>Listen to feedback</button>
@@ -123,16 +102,22 @@
       <h2>Mistakes and examples</h2>
       <div id="mistakes"></div>
     </div>
-    <div id="suggestion-section" hidden>
+    <div class="card optional" id="suggestion-section" hidden>
       <h2>Optional naturalness suggestions</h2>
       <ul id="suggestions"></ul>
     </div>
+
+      <div class="actions"><a id="practise-mistakes" class="button primary" href="#practice" hidden>Practise my mistakes <svg aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a><a class="button" href="#speaking">Speak again</a></div>
+    </div>
   </section>
 
-  <section class="panel playback" id="guided-practice" aria-labelledby="practice-title">
-    <h2 id="practice-title">Guided Practice</h2>
-    <p>Successful practice reinforces a rule. Mastery requires correct use in Everyday Conversation.</p>
-    <p id="practice-status" role="status"></p>
+  <section class="screen" id="guided-practice" data-view="practice" aria-labelledby="practice-title" hidden>
+    <div class="screen-heading"><p class="eyebrow">Build a skill</p><h1 id="practice-title" tabindex="-1">Guided Practice</h1><p>Work on a rule from your own speech. Mastery comes from using it in Everyday Speaking.</p></div>
+    <p class="service-alert" data-service-message hidden role="status"></p>
+    <p id="practice-status" class="message" role="status"></p>
+    <p><a id="practice-memory-link" href="#settings" hidden>Open learning memory settings</a></p>
+    <div class="practice-layout">
+    <div class="card practice-picker">
     <label>Pattern <select id="practice-pattern" disabled></select></label>
     <p id="practice-reason"></p>
     <label>Exercise type <select id="practice-type">
@@ -140,17 +125,29 @@
       <option value="apply_the_rule">Apply the rule</option>
       <option value="listen_and_repeat">Listen and repeat</option>
     </select></label>
-    <button id="practice-generate" type="button" disabled>Generate exercise</button>
-    <div id="practice-exercise" hidden>
+    <button id="practice-generate" class="primary" type="button" disabled>Generate exercise</button>
+    </div>
+    <div class="practice-workspace">
+    <div class="card practice-exercise" id="practice-exercise" hidden>
       <h3 id="practice-objective"></h3>
       <p id="practice-instructions"></p>
       <p id="practice-prompt"></p>
       <button id="practice-listen" class="listen" type="button">Listen to exercise</button>
       <p id="practice-example"></p>
       <button id="practice-listen-example" class="listen" type="button" hidden>Listen to example</button>
-      <p><button id="practice-mic" type="button" disabled>Record answer</button> <span id="practice-timer" hidden>Recording · 0:00</span></p>
+      <div id="practice-consent"></div>
+      <div class="recorder-tools">
+        <button id="practice-mic" class="primary icon-button" type="button" disabled><svg aria-hidden="true" focusable="false"><use href="#i-mic"/></svg><span>Record answer</span></button>
+        <button id="practice-cancel" class="quiet" type="button" hidden>Cancel recording</button>
+        <span id="practice-timer" class="recording-label" role="timer" hidden>Recording · 0:00</span>
+        <div class="activity" id="practice-activity" aria-hidden="true" hidden></div>
+      </div>
+      <div id="practice-preview" class="preview" hidden>
+        <p><strong>Review your answer</strong></p><audio controls preload="metadata" aria-label="Practice answer preview"></audio>
+        <div class="actions"><button class="primary" type="button" data-send>Submit answer</button><button type="button" data-discard>Discard</button></div>
+      </div>
     </div>
-    <div id="practice-result" hidden>
+    <div class="card" id="practice-result" hidden>
       <h3 id="practice-outcome"></h3>
       <h4>Original answer</h4>
       <p id="practice-transcript" dir="auto"></p>
@@ -163,37 +160,72 @@
       <p id="practice-feedback"></p>
       <button id="practice-listen-feedback" class="listen" type="button">Listen to practice feedback</button>
     </div>
+
+    </div>
+    </div>
   </section>
 
-    <div id="playback" class="playback" hidden>
-      <button id="repeat" type="button" disabled>Repeat</button>
-      <button id="repeat-slowly" type="button" disabled>Repeat slowly</button>
-      <p id="playback-status" role="status"></p>
-      <audio id="playback-audio" controls hidden></audio>
-    </div>
-  <details class="playback">
-    <summary>Learning memory</summary>
-    <p><label><input id="memory-enabled" type="checkbox" disabled> Enable personalised learning memory</label></p>
+  <section class="screen" id="progress" aria-labelledby="progress-title" hidden>
+    <div class="screen-heading"><p class="eyebrow">Your learning memory</p><h1 id="progress-title" tabindex="-1">Learning Progress</h1><p>Follow patterns from their first appearance to confident everyday use.</p></div>
+    <div class="card mastery-rule"><span class="feature-icon"><svg aria-hidden="true" focusable="false"><use href="#i-progress"/></svg></span><div><h2>How mastery works</h2><p>Use a rule correctly at least 5 distinct times across 3 spontaneous sessions. A recurring mistake starts a new streak. Guided practice is tracked separately.</p></div></div>
+    <div class="card empty" id="progress-empty"><h2>No saved patterns yet</h2><p id="progress-empty-message">Enable learning memory in Settings to save progress.</p><a id="progress-empty-link" class="button" href="#settings">Open Settings</a></div>
+    <p id="progress-scope" class="message"></p>
+    <div id="memory-patterns" class="progress-grid"></div>
+    <details class="card diagnostics progress-legend">
+      <summary>What the learning stages mean</summary>
+      <ul>
+        <li><strong>Identified</strong> · First heard in everyday speech.</li>
+        <li><strong>Practised</strong> · Used correctly in a guided exercise.</li>
+        <li><strong>Recurring</strong> · The same mistake appeared again.</li>
+        <li><strong>Improving</strong> · Correct use has been heard in everyday speech.</li>
+        <li><strong>Mastered</strong> · The spontaneous speaking requirements have been met.</li>
+      </ul>
+    </details>
+  </section>
+
+  <section class="screen focused" id="settings" aria-labelledby="settings-title" hidden>
+    <div class="screen-heading"><h1 id="settings-title" tabindex="-1">Settings</h1><p>Choose your languages and manage what VoiceMitra remembers.</p></div>
+    <div id="settings-preferences" class="card settings-stack">
+      <h2>Languages and learning memory</h2>
+      <div id="preferences" class="settings-stack">
+  <fieldset id="languages">
+    <legend class="sr-only">Language preferences</legend>
+    <label>Native language <select name="native"><option selected>Hindi</option><option>English</option><option>Marathi</option></select></label>
+    <label>Target language <select name="target"><option>Hindi</option><option selected>English</option><option>Marathi</option></select></label>
+    <label>Feedback language <select name="feedback"><option selected>Hindi</option><option>English</option><option>Marathi</option></select></label>
+  </fieldset>
+      <div class="memory-control">
+    <p><label class="check"><input id="memory-enabled" type="checkbox" disabled> Enable personalised learning memory</label></p>
     <p>Progress is stored on the server and linked to the current browser profile.</p>
     <p id="memory-status" role="status"></p>
-    <ul id="memory-patterns"></ul>
-    <button id="delete-memory" type="button" disabled>Delete learning data</button>
-  </details>
-
-  <details id="playback-diagnostics" class="playback">
+      </div>
+      </div>
+    </div>
+    <div class="card"><h2>Saved data</h2><p>Delete the progress and practice history linked to this browser.</p><button id="delete-memory" type="button" disabled>Delete learning data</button></div>
+  <details id="playback-diagnostics" class="card diagnostics">
     <summary>Playback diagnostics</summary>
     <p>Remote browser voices and Gemini audio send the selected text to their speech provider.</p>
     <p id="diagnostic-output"></p>
   </details>
 
-  <div id="notice" role="status"></div>
+  <div id="notice" class="message" role="status"></div>
   <footer id="status">Checking server...</footer>
-</main>
 
+  </section>
+  <div id="recording-consent" class="consent" hidden>
+    <label class="check"><input id="consent" type="checkbox"> <span>I agree to record only my voice and send it to Gemini for feedback.</span></label>
+  </div>
+  <aside id="playback" class="card player" aria-label="Feedback playback" hidden>
+    <div class="player-top"><span class="feature-icon"><svg aria-hidden="true" focusable="false"><use href="#i-wave"/></svg></span><p id="playback-status" role="status"></p></div>
+    <div class="actions"><button id="repeat" type="button" disabled>Repeat</button><button id="repeat-slowly" type="button" disabled>Repeat slowly</button><button id="stop-playback" class="quiet" type="button">Stop audio</button></div>
+    <audio id="playback-audio" controls hidden aria-label="Generated feedback audio"></audio>
+  </aside>
+</main>
 <script src="/static/playback.js" defer></script>
 <script src="/static/feedback.js" defer></script>
 <script src="/static/memory.js" defer></script>
 <script src="/static/practice.js" defer></script>
 <script src="/static/voice.js" defer></script>
+<script src="/static/app.js" defer></script>
 </body>
 </html>

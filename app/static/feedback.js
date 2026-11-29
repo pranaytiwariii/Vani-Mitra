@@ -11,6 +11,15 @@ const suggestions = document.getElementById("suggestions");
 const playback = document.getElementById("playback");
 const languageTags = {Hindi: "hi-IN", English: "en-IN", Marathi: "mr-IN"};
 
+function updateAnalysisPatternNotes() {
+  for (const note of mistakeList.querySelectorAll(".pattern-note")) {
+    const pattern = memoryProfile?.patterns.find(row => row.pattern_id === note.dataset.pattern && row.target === note.dataset.target);
+    note.textContent = pattern
+      ? `${patternLabel(pattern.state)} · ${pattern.mistakes} ${pattern.mistakes === 1 ? "mistake" : "mistakes"} heard · ${pattern.recurrences} ${pattern.recurrences === 1 ? "recurrence" : "recurrences"}`
+      : "This recording";
+  }
+}
+
 function clearAnalysis() {
   resetPlayback();
   transcript.textContent = "";
@@ -24,6 +33,8 @@ function clearAnalysis() {
   suggestionSection.hidden = true;
   suggestions.replaceChildren();
   playback.hidden = true;
+  document.getElementById("analysis-content").hidden = true;
+  document.getElementById("analysis-empty").hidden = false;
 }
 
 function renderAnalysis(data, settings) {
@@ -34,7 +45,14 @@ function renderAnalysis(data, settings) {
   result.lang = languageTags[feedback];
   listenFeedback.hidden = false;
   listenFeedback.onclick = () => speakFeedback(data.feedback, feedback);
-  playback.hidden = false;
+  document.getElementById("analysis-empty").hidden = true;
+  document.getElementById("analysis-content").hidden = false;
+  document.getElementById("analysis-summary").textContent = !data.transcript_reliable
+    ? "We couldn’t hear enough to assess this recording."
+    : data.mistakes.length
+      ? `${data.mistakes.length} ${data.mistakes.length === 1 ? "mistake" : "mistakes"} to explore`
+      : "Nice work. No grammar mistakes detected.";
+  document.getElementById("practise-mistakes").hidden = !data.transcript_reliable || !data.mistakes.length;
   if (!data.transcript_reliable) return;
 
   const optional = data.naturalness_suggestions || [];
@@ -59,8 +77,15 @@ function renderAnalysis(data, settings) {
   mistakeSection.hidden = !data.mistakes.length;
   for (const mistake of data.mistakes) {
     const card = document.createElement("article");
-    card.className = "mistake";
-    const heading = document.createElement("h3");
+    card.className = "card mistake";
+    const patternTitle = document.createElement("h3");
+    patternTitle.textContent = patternLabel(mistake.pattern_id);
+    const patternNote = document.createElement("p");
+    patternNote.className = "pattern-note";
+    patternNote.dataset.pattern = mistake.pattern_id;
+    patternNote.dataset.target = target;
+    const heading = document.createElement("p");
+    heading.className = "expressions";
     const original = document.createElement("span");
     original.className = "original-expression";
     original.textContent = mistake.original_expression;
@@ -84,7 +109,8 @@ function renderAnalysis(data, settings) {
     listen.className = "listen";
     listen.textContent = "Listen to explanation";
     listen.addEventListener("click", () => speakFeedback(mistake.explanation, feedback));
-    card.append(heading, explanation, example, listen);
+    card.append(patternTitle, patternNote, heading, explanation, example, listen);
     mistakeList.append(card);
   }
+  updateAnalysisPatternNotes();
 }

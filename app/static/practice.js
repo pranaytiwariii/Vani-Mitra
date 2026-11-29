@@ -18,7 +18,7 @@ function setPracticeControls() {
   practiceType.disabled = busy;
   practicePattern.disabled = busy || !practicePatterns.length;
   practiceGenerate.disabled = busy || !practicePattern.value;
-  practiceMic.disabled = busy || !practiceExercise || !consent.checked;
+  practiceMic.disabled = busy || !practiceExercise || !consent.checked || !document.getElementById("practice-preview").hidden;
 }
 
 function selectedPracticePattern() {
@@ -28,23 +28,31 @@ function selectedPracticePattern() {
 function showPracticeReason() {
   const pattern = selectedPracticePattern();
   document.getElementById("practice-reason").textContent = pattern
-    ? [pattern.state, pattern.reason, `${pattern.successful_attempts} successful practice attempts`].filter(Boolean).join(" · ")
+    ? [patternLabel(pattern.state), pattern.reason, `${pattern.successful_attempts} successful practice ${pattern.successful_attempts === 1 ? "attempt" : "attempts"}`].filter(Boolean).join(" · ")
     : "";
 }
 
 function clearPracticeExercise() {
+  document.querySelector("#practice-preview:not([hidden]) [data-discard]")?.onclick?.();
   practiceExercise = undefined;
   practiceEvaluation = undefined;
   practiceGenerationKey = undefined;
   document.getElementById("practice-exercise").hidden = true;
   document.getElementById("practice-result").hidden = true;
   practiceGenerate.textContent = "Generate exercise";
-  practiceMic.textContent = "Record answer";
+  practiceMic.querySelector("span").textContent = "Record answer";
   setPracticeControls();
 }
 
 async function practiceRequest(path, options) {
-  const response = await fetch(`/api/practice${path}`, {...options, signal: AbortSignal.timeout(85000)});
+  let response;
+  try {
+    response = await fetch(`/api/practice${path}`, {...options, signal: AbortSignal.timeout(85000)});
+  } catch (error) {
+    throw new Error(error.name === "TimeoutError"
+      ? "The practice request timed out. Try again."
+      : "Could not reach the practice service. Check your connection and try again.");
+  }
   const data = await response.json();
   if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Practice request failed.");
   return data;
@@ -58,16 +66,19 @@ async function refreshPracticePatterns(preferred = practicePattern.value) {
     clearPracticeExercise();
     showPracticeReason();
     practiceStatus.textContent = "Enable personalised learning memory to practise saved patterns.";
+    document.getElementById("practice-memory-link").hidden = false;
     return;
   }
+  document.getElementById("practice-memory-link").hidden = true;
   try {
     const data = await practiceRequest(`/recommendations?target=${encodeURIComponent(targetSelect.value)}`);
     if (version !== practiceRequestVersion) return;
     practicePatterns = data.patterns;
+    showProgress(memoryProfile, practicePatterns);
     const placeholder = new Option("Select a pattern", "");
     practicePattern.replaceChildren(placeholder);
     for (const pattern of practicePatterns) {
-      const label = pattern.pattern_id.replaceAll("_", " ");
+      const label = patternLabel(pattern.pattern_id);
       practicePattern.add(new Option(pattern.reason ? `${label} (recommended)` : label, pattern.pattern_id));
     }
     const chosen = practicePatterns.find(pattern => pattern.pattern_id === preferred)
@@ -90,7 +101,7 @@ async function choosePracticePattern(pattern) {
   targetSelect.value = pattern.target;
   clearPracticeExercise();
   await refreshPracticePatterns(pattern.pattern_id);
-  practiceSection.scrollIntoView({block: "start"});
+  navigate("practice");
 }
 
 function showPracticeExercise(exercise) {
@@ -108,7 +119,7 @@ function showPracticeExercise(exercise) {
   document.getElementById("practice-example").textContent = exercise.example_answer || "";
   document.getElementById("practice-listen-example").hidden = !exercise.example_answer;
   practiceGenerate.textContent = "Generate another exercise";
-  practiceMic.textContent = "Record answer";
+  practiceMic.querySelector("span").textContent = "Record answer";
 }
 
 practiceGenerate.addEventListener("click", async () => {
@@ -163,12 +174,13 @@ document.getElementById("practice-listen-feedback").addEventListener("click", ()
 practiceMic.addEventListener("click", () => captureAnswer({
   button: practiceMic,
   indicator: document.getElementById("practice-timer"),
+  cancel: document.getElementById("practice-cancel"),
+  activity: document.getElementById("practice-activity"),
+  preview: document.getElementById("practice-preview"),
   message: practiceStatus,
   idleLabel: practiceEvaluation ? "Retry answer" : "Record answer",
-  prepare() {
-    document.getElementById("practice-result").hidden = true;
-  },
   async submit(audio) {
+    document.getElementById("practice-result").hidden = true;
     practiceStatus.textContent = "Evaluating your answer…";
     try {
       const evaluation = await practiceRequest(`/exercises/${practiceExercise.exercise_id}/attempts`, {
@@ -191,11 +203,13 @@ practiceMic.addEventListener("click", () => captureAnswer({
       }
       document.getElementById("practice-feedback").textContent = evaluation.feedback;
       document.getElementById("practice-result").hidden = false;
-      practiceMic.textContent = "Retry answer";
+      practiceMic.querySelector("span").textContent = "Retry answer";
       practiceStatus.textContent = "Practice feedback ready.";
       await refreshMemory();
+      return true;
     } catch (error) {
       practiceStatus.textContent = error.message;
+      return false;
     }
   },
 }));

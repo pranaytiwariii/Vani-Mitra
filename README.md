@@ -1,4 +1,4 @@
-# Vaani Coach
+# VoiceMitra
 
 Voice-first language coach for Indian learners.
 
@@ -14,13 +14,59 @@ without a key or a local `.env` file. To enable analysis, copy `.env.example`
 to `.env` if needed, set `GEMINI_API_KEY`, and run the Compose command again.
 Set `GEMINI_MODEL` to override the default model, `gemini-3.1-flash-lite`.
 
+## Use VoiceMitra
+
+On first visit, choose the native, target and feedback languages in onboarding.
+The defaults are Hindi, English and Hindi. The browser remembers the choices.
+Learning memory is off by default. Turn it on during onboarding or in Settings
+to save progress on the server under the current anonymous browser profile.
+
+- **Home** shows the speaking and practice shortcuts and progress for the
+  selected target language.
+- **Speak** opens Everyday Speaking. Consent, start recording, then stop to
+  review. Preview or discard the clip before sending it for analysis. Use
+  **Cancel recording** to discard an active take without uploading.
+- **Feedback** opens after a successful submission and is also available
+  through **View your last feedback** on the speaking screen. The original
+  transcript, corrections, mistakes and optional suggestions have separate
+  sections.
+- **Practice** uses your saved patterns. Select a pattern, listen to the exercise,
+  review your recorded response and submit it for evaluation.
+- **Progress** shows practice success and spontaneous mastery evidence separately.
+  Select a pattern to practise it. Practice success counts are available while
+  memory is enabled.
+- **Settings** contains the language preferences, memory pause and deletion
+  controls, and expandable playback and service diagnostics.
+
+Navigation keeps the current results, exercise and unsent previews for this
+visit. Finish or cancel an active recording before switching screens.
+Unsent audio stays in browser memory. Reloading discards transient recordings
+and feedback.
+
+### UI verification
+
+From the project directory, install the existing Python requirements, then run
+the tests below with Node, Chromium and FFmpeg on PATH.
+
+```sh
+python -m unittest discover -s tests -v
+node tests/test_playback.js
+PYTHONPATH=.:tests python tests/browser_m5.py docs/screenshots
+```
+
+The Chromium test runs with an isolated database and synthetic inputs. It
+checks mobile widths of 360 and 390 px, tablet at 768 px, desktop at 1440 px,
+keyboard focus, dropdown contrast, reduced motion, and the recording and
+practice flows. The screenshots are available in the
+[M5 screenshot index](docs/screenshots/README.md).
+
 ## Verify M2 with a microphone
 
 1. Open the app on localhost. Select Hindi as native, English as target and
    Hindi as feedback. Tick the consent checkbox, allow microphone access,
    and check that the recording timer is visible.
 2. Say “Yesterday I go college.” The original transcript should keep the
-   spoken words. Expect “Yesterday, I went to college” as the correction,
+   spoken words. After stopping, select **Get feedback**. Expect “Yesterday, I went to college” as the correction,
    separate cards for past tense and preposition usage, and Hindi explanations.
    Listen to a card and the corrected sentence. Try **Repeat** and **Repeat
    slowly**. Playback uses a matching Hindi or English browser voice when available.
@@ -127,7 +173,7 @@ transcripts or stored examples.
    next to a pattern in Learning memory. Choose **Listen and repeat**,
    **Apply the rule**, or **Guided verbal response**. Generate an exercise,
    listen to the instructions or example, and try **Repeat slowly**.
-3. Record a relevant English answer. Check the verbatim transcript, outcome,
+3. Record a relevant English answer, then select **Submit answer**. Check the verbatim transcript, outcome,
    Hindi explanation, and optional correction. Compare a valid alternative,
    a partly correct answer, an incorrect answer, and an off-topic answer.
    A quiet or unclear recording should ask for a clearer take.

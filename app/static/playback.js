@@ -40,6 +40,7 @@ diagnostics.addEventListener("toggle", refreshVoices);
 refreshVoices();
 
 function playbackState(state, detail) {
+  playbackStatus.toggleAttribute?.("data-playing", state === "Speaking");
   playbackStatus.textContent = detail ? `${state} — ${detail}` : state;
   updateDiagnostics();
 }
@@ -249,6 +250,7 @@ async function startPlayback(source, rate, fallbackReason) {
 
 function speakFeedback(text, language) {
   if (window.recordingBusy) return;
+  window.pauseRecordingPreviews?.();
   const controls = document.getElementById("playback");
   controls.hidden = false;
   if (selection?.url) {
