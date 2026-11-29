@@ -1,0 +1,118 @@
+
+name: Oracle Free Instance Retry
+
+on:
+  schedule:
+    - cron: '15,45 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: oracle-instance-creation
+  cancel-in-progress: false
+
+jobs:
+  provision:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    env:
+      OCI_USER: ${{ secrets.OCI_USER }}
+      OCI_TENANCY: ${{ secrets.OCI_TENANCY }}
+      OCI_FINGERPRINT: ${{ secrets.OCI_FINGERPRINT }}
+      OCI_PRIVATE_KEY: ${{ secrets.OCI_PRIVATE_KEY }}
+      OCI_STACK_ID: ${{ secrets.OCI_STACK_ID }}
+      GH_TOKEN: ${{ github.token }}
+      OCI_CLI_SUPPRESS_FILE_PERMISSIONS_WARNING: "True"
+
+    steps:
+      - name: Install OCI CLI
+        run: pip install oci-cli
+
+      - name: Configure Oracle authentication
+        run: |
+          mkdir -p ~/.oci
+          chmod 700 ~/.oci
+
+          printf '%s\n' "$OCI_PRIVATE_KEY" \
+            > ~/.oci/api_key.pem
+
+          chmod 600 ~/.oci/api_key.pem
+
+          cat > ~/.oci/config <<EOF
+          [DEFAULT]
+          user=$OCI_USER
+          tenancy=$OCI_TENANCY
+          fingerprint=$OCI_FINGERPRINT
+          region=ap-mumbai-1
+          key_file=$HOME/.oci/api_key.pem
+          EOF
+
+          chmod 600 ~/.oci/config
+
+      - name: Check and retry provisioning
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          JOBS=$(oci resource-manager job list \
+            --stack-id "$OCI_STACK_ID" \
+            --all)
+
+          if echo "$JOBS" | jq -e '
+            any(.data[];
+              .operation == "APPLY" and
+              ."lifecycle-state" == "SUCCEEDED")
+          ' >/dev/null; then
+            echo "Instance already provisioned."
+            gh workflow disable oracle-retry.yml \
+              --repo "$GITHUB_REPOSITORY"
+            exit 0
+          fi
+
+          if echo "$JOBS" | jq -e '
+            any(.data[];
+              ."lifecycle-state" == "ACCEPTED" or
+              ."lifecycle-state" == "IN_PROGRESS" or
+              ."lifecycle-state" == "CANCELING")
+          ' >/dev/null; then
+            echo "Another Oracle job is running."
+            exit 0
+          fi
+
+          LAST=$(echo "$JOBS" | jq -c '
+            [.data[] | select(.operation == "APPLY")]
+            | sort_by(."time-created")
+            | last // empty
+          ')
+
+          if [ -n "$LAST" ]; then
+            STATUS=$(echo "$LAST" | jq -r '."lifecycle-state"')
+            ID=$(echo "$LAST" | jq -r '.id')
+
+            if [ "$STATUS" != "FAILED" ]; then
+              echo "Unexpected job state. Manual review required."
+              exit 1
+            fi
+
+            LOGS=$(oci resource-manager job get-job-logs \
+              --job-id "$ID" --all)
+
+            if ! echo "$LOGS" | grep -qiE \
+              'out of (host )?capacity|outofhostcapacity'; then
+              echo "Non-capacity error. Stopping retries."
+              gh workflow disable oracle-retry.yml \
+                --repo "$GITHUB_REPOSITORY"
+              exit 1
+            fi
+          fi
+
+          echo "Submitting Oracle Apply job..."
+
+          oci resource-manager job create-apply-job \
+            --stack-id "$OCI_STACK_ID" \
+            --execution-plan-strategy AUTO_APPROVED \
+            --query 'data.{id:id,status:"lifecycle-state"}'
